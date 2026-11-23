@@ -1,8 +1,26 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-11-19 06:50",
+ "updated": "2026-11-23 18:56",
  "items": [
+  {
+   "id": "261123-penny-coin",
+   "date": "2026-11-23",
+   "title": "U.S. brings an end to production of one-cent coin",
+   "url": "https://breakingnewsenglish.com/2611/261123-penny-coin.html",
+   "base": "https://breakingnewsenglish.com/2611/261123-penny-coin",
+   "levels": {
+    "4": "https://breakingnewsenglish.com/2611/261123-penny-coin-4.html",
+    "5": "https://breakingnewsenglish.com/2611/261123-penny-coin-5.html",
+    "6": "https://breakingnewsenglish.com/2611/261123-penny-coin.html"
+   },
+   "listen": "https://breakingnewsenglish.com/2611/261123-penny-coin-4l.html",
+   "kind": "harder",
+   "level": 4,
+   "topic": "Coins",
+   "excerpt": "The U.S. has ended production of its one-cent coin. President Donald Trump signed the Common Cents Act.",
+   "words": 151
+  },
   {
    "id": "261119-gta",
    "date": "2026-11-19",
