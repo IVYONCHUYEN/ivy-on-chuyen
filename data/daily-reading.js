@@ -1,8 +1,24 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-11-23 18:56",
+ "updated": "2026-11-26 19:02",
  "items": [
+  {
+   "id": "261126-prepping",
+   "date": "2026-11-26",
+   "title": "Governments asking people to prep for emergencies",
+   "url": "https://breakingnewsenglish.com/2611/261126-prepping.html",
+   "base": "https://breakingnewsenglish.com/2611/261126-prepping",
+   "levels": {
+    "2": "https://breakingnewsenglish.com/2611/261126-prepping-2.html",
+    "3": "https://breakingnewsenglish.com/2611/261126-prepping.html"
+   },
+   "kind": "easier",
+   "level": 3,
+   "topic": "Prepping",
+   "excerpt": "European governments are asking people to prepare for emergencies by keeping enough food and water to survive for 72 hours. The UK, France, Ireland, and the Netherlands have provided information to encourage people to prepare for possible disasters.",
+   "words": 217
+  },
   {
    "id": "261123-penny-coin",
    "date": "2026-11-23",
