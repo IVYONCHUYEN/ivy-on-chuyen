@@ -1,8 +1,26 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-11-26 19:02",
+ "updated": "2026-11-30 06:47",
  "items": [
+  {
+   "id": "261130-kate-middleton-cancer",
+   "date": "2026-11-30",
+   "title": "UK's Princess of Wales shares experiences of cancer",
+   "url": "https://breakingnewsenglish.com/2611/261130-kate-middleton-cancer.html",
+   "base": "https://breakingnewsenglish.com/2611/261130-kate-middleton-cancer",
+   "levels": {
+    "4": "https://breakingnewsenglish.com/2611/261130-kate-middleton-cancer-4.html",
+    "5": "https://breakingnewsenglish.com/2611/261130-kate-middleton-cancer-5.html",
+    "6": "https://breakingnewsenglish.com/2611/261130-kate-middleton-cancer.html"
+   },
+   "listen": "https://breakingnewsenglish.com/2611/261130-kate-middleton-cancer-4l.html",
+   "kind": "harder",
+   "level": 4,
+   "topic": "Cancer",
+   "excerpt": "Britain's Kate Middleton, Princess of Wales, has made a film about having cancer. It is called Heal.",
+   "words": 140
+  },
   {
    "id": "261126-prepping",
    "date": "2026-11-26",
