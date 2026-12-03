@@ -1,8 +1,24 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-11-30 06:47",
+ "updated": "2026-12-03 20:21",
  "items": [
+  {
+   "id": "261203-slopaganda",
+   "date": "2026-12-03",
+   "title": "Oxford Word of the Year 2026 is 'slopaganda'",
+   "url": "https://breakingnewsenglish.com/2612/261203-slopaganda.html",
+   "base": "https://breakingnewsenglish.com/2612/261203-slopaganda",
+   "levels": {
+    "2": "https://breakingnewsenglish.com/2612/261203-slopaganda-2.html",
+    "3": "https://breakingnewsenglish.com/2612/261203-slopaganda.html"
+   },
+   "kind": "easier",
+   "level": 3,
+   "topic": "Slopaganda",
+   "excerpt": "Oxford University Press has named \"slopaganda\" its Word of the Year for 2026. The term combines the words \"slop\" and \"propaganda\".",
+   "words": 216
+  },
   {
    "id": "261130-kate-middleton-cancer",
    "date": "2026-11-30",
