@@ -1,8 +1,26 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-12-03 20:21",
+ "updated": "2026-12-07 02:13",
  "items": [
+  {
+   "id": "261207-african-youth-survey",
+   "date": "2026-12-07",
+   "title": "Young Africans choosing to study and work in China",
+   "url": "https://breakingnewsenglish.com/2612/261207-african-youth-survey.html",
+   "base": "https://breakingnewsenglish.com/2612/261207-african-youth-survey",
+   "levels": {
+    "4": "https://breakingnewsenglish.com/2612/261207-african-youth-survey-4.html",
+    "5": "https://breakingnewsenglish.com/2612/261207-african-youth-survey-5.html",
+    "6": "https://breakingnewsenglish.com/2612/261207-african-youth-survey.html"
+   },
+   "listen": "https://breakingnewsenglish.com/2612/261207-african-youth-survey-4l.html",
+   "kind": "harder",
+   "level": 4,
+   "topic": "Working in China",
+   "excerpt": "More young Africans are going to study and work in China. The African Youth Survey 2026 questioned 4,901 young people across Africa.",
+   "words": 141
+  },
   {
    "id": "261203-slopaganda",
    "date": "2026-12-03",
