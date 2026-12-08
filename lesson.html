@@ -101,6 +101,9 @@ h1{font-size:clamp(24px,4vw,36px);line-height:1.2;margin:0 0 6px;text-align:cent
 /* practice */
 .ex-sec{background:var(--card-2);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}
 .ex-sec h3{margin:0 0 4px;font-size:17px}
+.passage .box{border:1px dashed #9aa3b2;border-radius:10px;padding:8px 12px;margin:6px 0;white-space:pre-line}
+.passage img,.qs img{max-width:100%;height:auto}
+.qs sup{font-size:11px;color:#9b1c1c;font-weight:700;margin-left:1px}
 .ex-sec .intro{color:var(--muted);font-size:14px;margin:0 0 12px}
 .passage{background:var(--card-3);border-radius:12px;padding:12px 14px;font-size:15px;color:#e1dbee;margin-bottom:12px;border:1px solid var(--line);line-height:1.75}
 .passage b{color:var(--yellow)}
@@ -266,11 +269,12 @@ summary{color:#9b1c1c}
 (function(){
 const P=new URLSearchParams(location.search);
 const LIS=(P.get("l")||"").toUpperCase().replace(/[^A-Z0-9-]/g,"");
-const code=LIS||(P.get("b")||"B03").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const FT=(P.get("t")||"").toUpperCase().replace(/[^A-Z0-9-]/g,"");
+const code=FT||LIS||(P.get("b")||"B03").toUpperCase().replace(/[^A-Z0-9]/g,"");
 const AU=window.IVY_AUTH, AUU=AU&&AU.user();
 if(!AUU||!AU.canSee(code)){document.getElementById("app").innerHTML='<div class="err"><h2>🔒 Chưa mở bài</h2><p>'+(!AUU?'Em cần đăng nhập ở <a href="./" target="_top">trang chủ IVY GIFTED</a> trước khi vào bài.':'Bài này chưa được giáo viên mở (Public) cho lớp của em.')+'</p></div>';return}
 const s=document.createElement("script");
-s.src=LIS?"data/listening/"+LIS+".js":"data/"+code+".js";
+s.src=FT?"data/fulltest/"+FT+".js":LIS?"data/listening/"+LIS+".js":"data/"+code+".js";
 s.onload=()=>start(window.LESSON);
 s.onerror=()=>{document.getElementById("app").innerHTML='<div class="err"><h2>Chưa có nội dung buổi '+code+'</h2><p>Buổi này đang được soạn. Em quay lại sau nhé.</p></div>'};
 document.head.appendChild(s);
@@ -291,7 +295,7 @@ function start(L){
   const hasW=!!(L.writing||L.home);
   const app=document.getElementById("app");
   app.innerHTML=`
-  <div class="top"><span class="brand">IVY GIFTED</span><span class="crumb">${L.listening?"Listening":"Lộ trình 90 buổi › "+esc(L.phase||"")}</span><span class="code">${esc(L.code)}</span></div>
+  <div class="top"><span class="brand">IVY GIFTED</span><span class="crumb">${L.crumb?esc(L.crumb):L.listening?"Listening":"Lộ trình 90 buổi › "+esc(L.phase||"")}</span><span class="code">${esc(L.code)}</span></div>
   <div class="hero">${window.IVY_MASCOT?IVY_MASCOT.sky():""}
    <div class="hero-txt"><h1>${esc(L.title)}</h1>
    <p class="sub">${L.sub||""}</p>
@@ -301,7 +305,7 @@ function start(L){
   <div class="tabs" role="tablist">
     ${L.listening?"":`<button class="tab" role="tab" id="t-v" aria-controls="p-v" aria-selected="true"><span class="k">PRE</span>Từ vựng · ${L.vocab.length} từ</button>
     <button class="tab" role="tab" id="t-t" aria-controls="p-t" aria-selected="false"><span class="k">LÝ THUYẾT</span>${esc(L.theoryTitle||"Kiến thức trọng tâm")}</button>`}
-    <button class="tab" role="tab" id="t-p" aria-controls="p-p" aria-selected="${L.listening?"true":"false"}"><span class="k">${L.listening?"LISTENING":"PRACTICE"}</span>${L.listening?"Làm bài nghe":"Luyện tập"} · ${L.practice.reduce((a,x)=>a+x.items.length,0)} câu</button>
+    <button class="tab" role="tab" id="t-p" aria-controls="p-p" aria-selected="${L.listening?"true":"false"}"><span class="k">${L.tabK||(L.listening?"LISTENING":"PRACTICE")}</span>${L.tabName||(L.listening?"Làm bài nghe":"Luyện tập")} · ${L.practice.reduce((a,x)=>a+x.items.length,0)} câu</button>
     ${hasW?`<button class="tab" role="tab" id="t-w" aria-controls="p-w" aria-selected="false"><span class="k">POST</span>${esc(L.writing?L.writing.tab||"Viết & bài về nhà":"Bài về nhà")}</button>`:""}
   </div>
   ${L.listening?"":`<section class="panel" id="p-v" role="tabpanel"></section>
@@ -400,7 +404,7 @@ function practice(L){
   const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
   const p2=x=>String(x).padStart(2,"0"),fmtD=t=>{const d=new Date(t);return p2(d.getDate())+"/"+p2(d.getMonth()+1)+" "+p2(d.getHours())+":"+p2(d.getMinutes())};
 
-  el.innerHTML=`<div class="ph"><div class="icon" style="background:linear-gradient(160deg,#2ea865,#5fe09c)">✍️</div><div style="min-width:0;flex:1"><h2>Luyện tập theo dạng đề</h2><p>Mỗi bài được làm tối đa <b>${MAXA} lần</b>, mỗi lần <b>${MIN} phút</b>. Lần 1–2 chỉ báo câu đúng/sai; đáp án và giải thích hiện sau lần thứ ${MAXA} (hoặc khi em làm đúng hết).</p></div></div>
+  el.innerHTML=`<div class="ph"><div class="icon" style="background:linear-gradient(160deg,#2ea865,#5fe09c)">✍️</div><div style="min-width:0;flex:1"><h2>${L.fulltest?"Làm đề trên web · chấm điểm tự động":"Luyện tập theo dạng đề"}</h2><p>Mỗi bài được làm tối đa <b>${MAXA} lần</b>, mỗi lần <b>${MIN} phút</b>. Lần 1–2 chỉ báo câu đúng/sai; đáp án và giải thích hiện sau lần thứ ${MAXA} (hoặc khi em làm đúng hết).</p></div></div>
   <div id="pGate"></div>
   <div id="pReview" class="rvbar" hidden></div>
   <div id="pQs">${html}</div>
@@ -485,10 +489,10 @@ function practice(L){
     if(Date.now()>=S.cur.deadline){submit(true);return}runClock()}
   function stateGraded(){stopClock();gate.innerHTML="";rv.hidden=true;qsBox.hidden=false;bar.hidden=false;const last=S.hist[S.hist.length-1];
     show(last.ans,last.res,false);lock(true);setBar("graded");renderHist();
-    gate.innerHTML=`<div class="gate sm"><b>Lần ${used()}/${MAXA}: ${last.score}/${last.total} câu đúng.</b> Câu sai được tô đỏ – em xem lại lý thuyết rồi bấm <b>Làm lại</b>. Còn ${MAXA-used()} lần.</div>`}
+    gate.innerHTML=`<div class="gate sm"><b>Lần ${used()}/${MAXA}: ${last.score}/${last.total} câu đúng${L.fulltest?` · điểm quy đổi <span style="font-size:1.25em">${(last.score/last.total*10).toFixed(1)}/10</span>`:""}.</b> Câu sai được tô đỏ – em xem lại lý thuyết rồi bấm <b>Làm lại</b>. Còn ${MAXA-used()} lần.</div>`}
   function stateLocked(){stopClock();rv.hidden=true;qsBox.hidden=false;bar.hidden=false;const last=S.hist[S.hist.length-1];
     show(last.ans,last.res,true);lock(true);setBar("locked");renderHist();
-    gate.innerHTML=`<div class="gate sm">${last.score===last.total?"🎉 Em làm đúng hết!":"Em đã dùng hết "+MAXA+" lần làm bài."} Bài đã khoá – dưới đây là bài làm lần cuối kèm đáp án và giải thích.</div>`}
+    gate.innerHTML=`<div class="gate sm">${L.fulltest?`<b>Điểm lần cuối: ${last.score}/${last.total} câu đúng · quy đổi ${(last.score/last.total*10).toFixed(1)}/10.</b> `:""}${last.score===last.total?"🎉 Em làm đúng hết!":"Em đã dùng hết "+MAXA+" lần làm bài."} Bài đã khoá – dưới đây là bài làm lần cuối kèm đáp án và giải thích.</div>`}
   function current(){if(S.cur)return stateDoing();if(S.locked)return stateLocked();if(used())return stateGraded();stateIntro()}
 
   function submit(auto){if(!S.cur||el.dataset.busy)return;el.dataset.busy=1;stopClock();

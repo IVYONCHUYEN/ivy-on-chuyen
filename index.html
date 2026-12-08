@@ -113,6 +113,11 @@ h3{font-size:17px;font-weight:700}
 .emptybox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:44px 20px;text-align:center;color:var(--muted)}
 
 /* shared bits from old hub */
+.ftgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.ftcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 8px rgba(16,24,40,.05)}
+.ftcard .no{font-size:13px;font-weight:700;color:#9b1c1c;letter-spacing:.04em;text-transform:uppercase}
+.ftcard h3{margin:0;font-size:18px}
+.ftcard .btn{margin-top:auto;text-align:center;text-decoration:none}
 .grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px}
 @media (max-width:980px){.grid2{grid-template-columns:1fr}}
 .tag{font-family:var(--f-mono);font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--pen-soft);color:var(--pen);white-space:nowrap}
@@ -356,6 +361,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px;padding-top:18px;border
     <a href="#hoc" data-view="hoc"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M9 16v4M15 16v4M10 8l4 2-4 2z"/></svg><span>Vào học</span></a>
     <a href="#lo-trinh" data-view="lo-trinh"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Lộ trình ngữ pháp</span></a>
     <a href="#nghe" data-view="nghe"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>Listening</span></a>
+    <a href="#full-test" data-view="full-test"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13l2 2 4-4M8 18h8"/></svg><span>Practice Full Test</span></a>
     <a href="#tu-vung" data-view="tu-vung"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9l7.8 4.5A9 9 0 1 1 12 3z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Từ vựng</span></a>
     <a href="#lich-su" data-view="lich-su"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Lịch sử làm bài</span></a>
   </nav>
@@ -473,6 +479,20 @@ footer{color:var(--muted);font-size:13px;margin-top:40px;padding-top:18px;border
     </div>
   </section>
 
+  <!-- PRACTICE FULL TEST -->
+  <section id="v-full-test" class="stack" hidden>
+    <div>
+      <div class="eyebrow">Đề thi vào lớp 10 · làm trực tiếp trên web</div>
+      <h1 style="margin-top:6px">Practice Full Test</h1>
+      <p class="lead">Mỗi thẻ là một đề hoàn chỉnh. Bấm “Làm đề”, đồng hồ chạy theo thời gian của đề, nộp bài là có điểm ngay (số câu đúng và điểm quy đổi thang 10). Mỗi đề làm tối đa 3 lần, đáp án hiện sau lần thứ 3.</p>
+    </div>
+    <div id="ft-listwrap"><div class="ftgrid" id="ft-grid"></div></div>
+    <div id="ft-player" hidden>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><button class="btn ghost" type="button" id="ft-back">‹ Danh sách đề</button><h2 id="ft-title" style="margin:0;flex:1"></h2></div>
+      <div id="ft-box"></div>
+    </div>
+  </section>
+
   <!-- VOCAB -->
   <section id="v-tu-vung" class="stack" hidden>
     <div>
@@ -558,6 +578,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px;padding-top:18px;border
 <script src="track.js"></script>
 <script src="auth.js"></script>
 <script src="data/listening/index.js"></script>
+<script src="data/fulltest/index.js"></script>
 <script src="data/index.js"></script>
 <script src="mascot.js"></script>
 <script>
@@ -823,6 +844,28 @@ function renderListening(){
     return `<tr${cur?' style="background:var(--red-soft)"':''}><td class="num">${PHASES[r.phase].short}</td><td class="num">${wl?fmt(wl.date):""}${cur?" · tuần này":""}</td><td><strong>${esc(it.name)}</strong>${X?`<div class="meta">${X.n} câu · ${X.min} phút</div>`:""}</td><td>${esc(it.part)}</td><td>${ok?lisStatus(it.code):""}</td><td>${ok?`<a class="btn" href="#nghe/${it.code}" style="text-decoration:none;white-space:nowrap">▶ Làm bài</a>`:linksHTML(it.links)+'<div class="meta">Đề chưa có file nghe – mở bản PDF.</div>'}</td></tr>`;
   }).join("") || `<tr><td colspan="6">${STAFF?"Chưa có bài cho dạng này.":"Chưa có bài nghe nào được giáo viên mở."}</td></tr>`;
 }
+/* ---------- PRACTICE FULL TEST ---------- */
+function ftAvail(code){return !!(code&&window.IVY_FULLTEST&&IVY_FULLTEST[code])}
+function renderFullTest(){
+  const codes=Object.keys(window.IVY_FULLTEST||{}).sort().filter(c=>CAN(c));
+  document.getElementById("ft-grid").innerHTML=codes.map(c=>{const X=IVY_FULLTEST[c],A=attOf(c),H=A&&A.hist||[];
+    const best=H.length?Math.max(...H.map(x=>x.score)):null;
+    return `<div class="ftcard"><span class="no">${esc(c)}</span><h3>${esc(X.title)}</h3><div class="meta">${X.n} câu · ${X.min} phút</div><div>${lisStatus(c)}${best!==null?` <span class="meta">· cao nhất ${(best/H[0].total*10).toFixed(1)}/10</span>`:""}</div><a class="btn" href="#full-test/${c}">${H.length?"▶ Xem / làm lại":"▶ Làm đề"}</a></div>`}).join("")
+    || `<div class="meta" style="padding:18px">${STAFF?"Chưa có đề.":"Giáo viên chưa mở đề Practice Full Test nào cho lớp của em."}</div>`;
+}
+let curFT=null;
+function openFullTest(code){
+  const wrap=document.getElementById("ft-listwrap"),pl=document.getElementById("ft-player");
+  if(!code||!ftAvail(code)||!CAN(code)){curFT=null;pl.hidden=true;wrap.hidden=false;document.getElementById("ft-box").innerHTML="";renderFullTest();return}
+  wrap.hidden=true;pl.hidden=false;document.getElementById("ft-title").textContent=IVY_FULLTEST[code].title;
+  if(curFT===code)return;curFT=code;
+  try{const k='ivy-open-'+code+'-'+new Date().toISOString().slice(0,10);if(!localStorage.getItem(k)){localStorage.setItem(k,'1');IVY_TRACK.send({type:'open',code})}}catch(e){}
+  const box=document.getElementById("ft-box");
+  box.innerHTML=`<iframe id="ftframe" title="${esc(IVY_FULLTEST[code].title)}" src="lesson.html?t=${code}" style="width:100%;border:0;border-radius:16px;display:block;min-height:70vh;background:#fff"></iframe>`;
+  const f=document.getElementById("ftframe");
+  f.addEventListener("load",()=>{fitFrame(f);try{const d=f.contentDocument;new ResizeObserver(()=>fitFrame(f)).observe(d.body);d.addEventListener("click",()=>setTimeout(()=>fitFrame(f),60))}catch(e){}});
+  window.scrollTo({top:0});
+}
 let curLis=null;
 function openListening(code){
   const wrap=document.getElementById("lis-listwrap"),pl=document.getElementById("lis-player");
@@ -991,14 +1034,14 @@ modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true});
 document.getElementById("mCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(mText.value)}catch(e){mText.select();try{document.execCommand("copy")}catch(_){}}document.getElementById("mCopy").textContent="Đã sao chép ✓";setTimeout(()=>{document.getElementById("mCopy").textContent="Sao chép";modal.hidden=true},1200)});
 
 /* ---------- ROUTING ---------- */
-const VIEWS=["hom-nay","hoc","lo-trinh","nghe","tu-vung","lich-su"];
+const VIEWS=["hom-nay","hoc","lo-trinh","nghe","full-test","tu-vung","lich-su"];
 function renderHist(){
   const rows=[];const p2=x=>String(x).padStart(2,"0");
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ivy-att-/.test(k))continue;let S;try{S=JSON.parse(localStorage.getItem(k))}catch(e){continue}
     if(!S||!(S.hist||[]).length&&!S.cur)continue;const code=k.slice(8);const s=sessions.find(x=>x.code===code);
     const last=(S.hist||[]).slice(-1)[0];const t=last?last.t:(S.cur?S.cur.start:0);const d=new Date(t);
     const st=S.cur?'<span class="pill y">Đang làm</span>':S.locked?'<span class="pill g">Đã khoá · xem đáp án</span>':`<span class="pill">Còn ${3-S.hist.length} lần</span>`;
-    rows.push({t,html:`<tr><td><span class="tag${s&&s.mt?" mt":""}">${esc(code)}</span></td><td>${esc(s?s.title:(window.IVY_LISTEN&&IVY_LISTEN[code]?"Listening · "+IVY_LISTEN[code].title:code))}</td><td>${S.hist.length}/3</td><td>${S.hist.map(h=>`<b>${h.score}</b>/${h.total}`).join(" · ")||"–"}</td><td>${t?p2(d.getDate())+"/"+p2(d.getMonth()+1)+" "+p2(d.getHours())+":"+p2(d.getMinutes()):"–"}</td><td>${st}</td><td><button class="btn ghost sm" data-hist="${esc(code)}">Xem lại</button></td></tr>`})}
+    rows.push({t,html:`<tr><td><span class="tag${s&&s.mt?" mt":""}">${esc(code)}</span></td><td>${esc(s?s.title:(window.IVY_LISTEN&&IVY_LISTEN[code]?"Listening · "+IVY_LISTEN[code].title:ftAvail(code)?IVY_FULLTEST[code].title:code))}</td><td>${S.hist.length}/3</td><td>${S.hist.map(h=>`<b>${h.score}</b>/${h.total}`).join(" · ")||"–"}</td><td>${t?p2(d.getDate())+"/"+p2(d.getMonth()+1)+" "+p2(d.getHours())+":"+p2(d.getMinutes()):"–"}</td><td>${st}</td><td><button class="btn ghost sm" data-hist="${esc(code)}">Xem lại</button></td></tr>`})}
   rows.sort((a,b)=>b.t-a.t);
   document.getElementById("hist-body").innerHTML=rows.length?rows.map(r=>r.html).join(""):'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">Em chưa làm bài luyện tập nào. Vào mục <a href="#hoc">Vào học</a> → tab Luyện tập để bắt đầu.</td></tr>';
 }
@@ -1009,18 +1052,20 @@ function show(){
   if(v==="hoc") openLesson(hh[1]||selected);
   if(v==="lich-su") renderHist();
   if(v==="nghe") openListening(hh[1]);
+  if(v==="full-test") openFullTest(hh[1]);
   document.querySelectorAll(".side nav a").forEach(a=>{if(a.dataset.view===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(v!=="hoc") window.scrollTo({top:0});
 }
-function renderAll(){renderToday();renderSheet();renderListening();renderVocab();renderList()}
+function renderAll(){renderToday();renderSheet();renderListening();renderFullTest();renderVocab();renderList()}
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-toggle]");
   if(t){const c=t.dataset.toggle; if(done[c]) delete done[c]; else done[c]=1; save(); IVY_TRACK.send({type:"done",code:c,score:done[c]?1:0,total:1}); renderAll(); return;}
   const b=e.target.closest("[data-sel]");
   if(b){selected=b.dataset.sel; location.hash="hoc/"+selected; return;}
   if(e.target.id==="lis-back"){location.hash="nghe";return}
+  if(e.target.id==="ft-back"){location.hash="full-test";return}
   const hb=e.target.closest("[data-hist]");
-  if(hb){const c=hb.dataset.hist;if(lisAvail(c)){curLis=null;location.hash="nghe/"+c;return}try{localStorage.setItem("ivy-tab-"+c,JSON.stringify("t-p"))}catch(_){}curL=null;location.hash="hoc/"+c;return;}
+  if(hb){const c=hb.dataset.hist;if(lisAvail(c)){curLis=null;location.hash="nghe/"+c;return}if(ftAvail(c)){curFT=null;location.hash="full-test/"+c;return}try{localStorage.setItem("ivy-tab-"+c,JSON.stringify("t-p"))}catch(_){}curL=null;location.hash="hoc/"+c;return;}
   const f=e.target.closest("[data-lf]");
   if(f){lisFilter=f.dataset.lf; renderListening();}
 });

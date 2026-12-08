@@ -179,11 +179,13 @@ table.acc td,table.acc th{white-space:normal}table.acc code,.mbox code{backgroun
 <script src="../mascot.js"></script>
 <script src="../xlsx-lite.js"></script>
 <script src="../data/listening/index.js"></script>
+<script src="../data/fulltest/index.js"></script>
 <script>
 (function(){
 const C=window.IVY_COURSE, IDX=window.IVY_INDEX||{};
 const TITLE={}; C.sessions.forEach(s=>TITLE[s.code]=s.title);
 if(window.IVY_LISTEN)Object.keys(IVY_LISTEN).forEach(c=>TITLE[c]="Listening · "+IVY_LISTEN[c].title);
+if(window.IVY_FULLTEST)Object.keys(IVY_FULLTEST).forEach(c=>TITLE[c]=IVY_FULLTEST[c].title);
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pct=x=>x==null?"–":Math.round(x*100)+"%";
 const fmtD=d=>d?new Date(d).toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"}):"–";
@@ -440,7 +442,7 @@ const lisT=c=>isLis(c)?"Listening · "+IVY_LISTEN[c].title:"";
 function loadLesson(code){
   if(LCACHE[code]) return Promise.resolve(LCACHE[code]);
   if(code==="MT1") return fetch("../de-on-1/index.html").then(r=>r.text()).then(t=>{const m=t.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);const d=JSON.parse(m[1]);d._exam=true;return LCACHE[code]=d});
-  return new Promise((ok,no)=>{const prev=window.LESSON;const sc=document.createElement("script");sc.src=(isLis(code)?"../data/listening/":"../data/")+code+".js?"+Date.now();
+  return new Promise((ok,no)=>{const prev=window.LESSON;const sc=document.createElement("script");sc.src=(isLis(code)?"../data/listening/":(window.IVY_FULLTEST&&IVY_FULLTEST[code])?"../data/fulltest/":"../data/")+code+".js?"+Date.now();
     sc.onload=()=>{const L=window.LESSON;window.LESSON=prev;sc.remove();LCACHE[code]=L;ok(L)};sc.onerror=()=>no(new Error("Không tải được bài "+code));document.head.appendChild(sc)});
 }
 const tnorm=t=>String(t==null?"":t).toLowerCase().replace(/[’‘`]/g,"'").replace(/[“”"]/g,"").replace(/\bcan't\b/g,"cannot").replace(/\bwon't\b/g,"will not").replace(/n't\b/g," not").replace(/'m\b/g," am").replace(/'re\b/g," are").replace(/'ll\b/g," will").replace(/'ve\b/g," have").replace(/'d\b/g," would").replace(/[.,!?;:]+/g," ").replace(/\s+/g," ").trim();
@@ -510,7 +512,8 @@ const isAdmin=()=>ACC.user&&ACC.user.role==="admin";
 let pubClass=store.get("t-pubclass",""), pubDraft=null;
 const PWSHOW=new Set(); // lớp hoặc học sinh đang hiện mật khẩu
 const ALL_ITEMS=(()=>{const L=[];C.PHASES.forEach(ph=>{C.sessions.filter(x=>x.phase===ph.n).forEach(x=>L.push({code:x.code,title:x.title,date:x.date,group:ph.short+" · "+ph.name,mt:x.mt}))});
-  Object.keys(window.IVY_LISTEN||{}).sort().forEach(c=>L.push({code:c,title:IVY_LISTEN[c].title,group:"Listening (làm trên web)",lis:1}));return L})();
+  Object.keys(window.IVY_LISTEN||{}).sort().forEach(c=>L.push({code:c,title:IVY_LISTEN[c].title,group:"Listening (làm trên web)",lis:1}));
+  Object.keys(window.IVY_FULLTEST||{}).sort().forEach(c=>L.push({code:c,title:IVY_FULLTEST[c].title+" · "+IVY_FULLTEST[c].n+" câu",group:"Practice Full Test (làm đề trên web)",lis:1}));return L})();
 function tname(id){const t=(ACC.teachers||[]).find(x=>x.id===id);return t?t.name:(id?"":"Chưa giao giáo viên")}
 function viewClasses(){
   const C2=ACC.classes||[], S2=ACC.students||[];
