@@ -82,20 +82,23 @@ function doGet(e) {
 /* ===================== TÀI KHOẢN: quản trị · giáo viên · học sinh ===================== */
 const T_HEAD = ['Mã GV', 'Họ tên', 'Mã đăng nhập (băm)', 'Đuôi mã', 'Trạng thái', 'Ngày tạo'];
 const C_HEAD = ['Mã lớp', 'Tên lớp', 'Mã GV', 'Bài public (JSON)', 'Ngày tạo'];
-const S_HEAD = ['Mã HS', 'Họ tên', 'Mã lớp', 'Tên đăng nhập', 'Mật khẩu (băm)', 'Muối', 'Trạng thái', 'Ngày tạo', 'Đăng nhập gần nhất'];
+const S_HEAD = ['Mã HS', 'Họ tên', 'Mã lớp', 'Tên đăng nhập', 'Mật khẩu (băm)', 'Muối', 'Trạng thái', 'Ngày tạo', 'Đăng nhập gần nhất', 'Mật khẩu (mã hoá)'];
 
 function tab_(name, head) {
   const ss = book_(); let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#9b1c1c').setFontColor('#ffffff');
+  } else if (sh.getLastColumn() < head.length) {
+    // thêm tiêu đề cho cột mới (VD cột "Mật khẩu (mã hoá)" thêm ngày 08/12/2026)
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#9b1c1c').setFontColor('#ffffff');
   }
   return sh;
 }
 function rows_(name, head) { const v = tab_(name, head).getDataRange().getValues(); v.shift(); return v; }
 function teachers_() { return rows_('Giáo viên', T_HEAD).filter(r => r[0]).map(r => ({ id: String(r[0]), name: r[1], hash: r[2], tail: r[3], status: r[4] || 'active', created: r[5] })); }
 function classes_() { return rows_('Lớp', C_HEAD).filter(r => r[0]).map(r => ({ id: String(r[0]), name: r[1], teacherId: String(r[2] || ''), pub: (function () { try { return JSON.parse(r[3] || '[]'); } catch (e) { return []; } })(), created: r[4] })); }
-function students_() { return rows_('Học sinh', S_HEAD).filter(r => r[0]).map(r => ({ id: String(r[0]), name: r[1], classId: String(r[2]), user: String(r[3]), hash: r[4], salt: r[5], status: r[6] || 'active', created: r[7], last: r[8] })); }
+function students_() { return rows_('Học sinh', S_HEAD).filter(r => r[0]).map(r => ({ id: String(r[0]), name: r[1], classId: String(r[2]), user: String(r[3]), hash: r[4], salt: r[5], status: r[6] || 'active', created: r[7], last: r[8], enc: r[9] || '' })); }
 function classById_(id) { return classes_().filter(c => c.id === String(id))[0] || null; }
 function studentById_(id) { return students_().filter(s => s.id === String(id))[0] || null; }
 function findRow_(name, head, id) {
@@ -125,6 +128,15 @@ function verify_(tok) {
     if (p.r === 's') { const st = studentById_(p.id); if (!st || st.status !== 'active' || String(st.hash).slice(0, 8) !== p.v) return null; }
     return p;
   } catch (e) { return null; }
+}
+/* Mật khẩu học sinh được lưu thêm ở dạng mã hoá (khoá lấy từ TOKEN_SECRET) để giáo viên/quản lý xem lại được.
+ * Đăng nhập vẫn kiểm tra bằng bản băm. Mật khẩu tạo trước 08/12/2026 không có bản mã hoá: cần đặt lại một lần. */
+function pwKey_(salt) { return Utilities.computeHmacSha256Signature('pw|' + salt, secret_()); }
+function xor_(bytes, key) { return bytes.map((x, i) => ((x ^ key[i % key.length]) << 24) >> 24); }
+function enc_(pass, salt) { return b64_(xor_(Utilities.newBlob(String(pass)).getBytes(), pwKey_(salt))); }
+function dec_(enc, salt) {
+  if (!enc) return '';
+  try { const s = String(enc); return Utilities.newBlob(xor_(Utilities.base64DecodeWebSafe(s + '==='.slice((s.length + 3) % 4)), pwKey_(salt))).getDataAsString(); } catch (e) { return ''; }
 }
 function hash_(text, salt) { return b64_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(salt || '') + '|' + String(text))); }
 function rnd_(n, abc) { abc = abc || 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < n; i++) s += abc[Math.floor(Math.random() * abc.length)]; return s; }
@@ -168,7 +180,7 @@ function api_(b) {
     if (a === 'addStudents') { need_(u, ['a', 't']); return addStudents_(u, b); }
     if (a === 'student') {
       need_(u, ['a', 't']);
-      if (u.r === 't' && b.op !== 'delete') throw new Error('Giáo viên chỉ được thêm hoặc xoá học viên. Việc khác hãy nhờ quản lý.');
+      if (u.r === 't' && ['delete', 'reset', 'setpass'].indexOf(b.op) < 0) throw new Error('Giáo viên chỉ được thêm, xoá học viên và quản lý mật khẩu. Việc khác hãy nhờ quản lý.');
       return studentOp_(u, b);
     }
     if (a === 'honor') { need_(u, ['a']); return honorOp_(u, b); }
@@ -212,7 +224,7 @@ function data_(u) {
     ok: true, user: profile_(u), sheetUrl: u.r === 'a' ? book_().getUrl() : '',
     teachers: u.r === 'a' ? T.map(t => ({ id: t.id, name: t.name, tail: t.tail, status: t.status, created: t.created })) : [],
     classes: myC.map(c => ({ id: c.id, name: c.name, teacherId: c.teacherId, teacherName: tn[c.teacherId] || (c.teacherId ? '' : 'Quản lý'), pub: c.pub, created: c.created })),
-    students: myS.map(s => ({ id: s.id, name: s.name, classId: s.classId, user: s.user, status: s.status, created: s.created, last: s.last })),
+    students: myS.map(s => ({ id: s.id, name: s.name, classId: s.classId, user: s.user, pass: dec_(s.enc, s.salt), status: s.status, created: s.created, last: s.last })),
     events: ev, progress: seeAll,
     honors: (seeAll ? honors_() : []).filter(h => u.r === 'a' || cid[h.classId]).map(h => ({ id: h.id, sid: h.sid, code: h.code, t: h.t }))
   };
@@ -269,7 +281,7 @@ function addStudents_(u, b) {
   names.forEach(n => {
     let user; do { user = 'hs' + rnd_(5, '0123456789'); } while (used[user]); used[user] = 1;
     const pass = rnd_(6), salt = rnd_(8), id = nid_('HS');
-    rows.push([id, n, c.id, user, hash_(pass, salt), salt, 'active', new Date(), '']);
+    rows.push([id, n, c.id, user, hash_(pass, salt), salt, 'active', new Date(), '', enc_(pass, salt)]);
     out.push({ id: id, name: n, user: user, pass: pass });
   });
   sh.getRange(sh.getLastRow() + 1, 1, rows.length, S_HEAD.length).setValues(rows);
@@ -279,7 +291,17 @@ function studentOp_(u, b) {
   const st = studentById_(b.id); if (!st) return { ok: false, error: 'Không tìm thấy học sinh' };
   ownClass_(u, st.classId);
   const r = findRow_('Học sinh', S_HEAD, st.id);
-  if (b.op === 'reset') { const pass = rnd_(6), salt = rnd_(8); r.sh.getRange(r.row, 5, 1, 2).setValues([[hash_(pass, salt), salt]]); return { ok: true, user: st.user, pass: pass, name: st.name }; }
+  if (b.op === 'reset' || b.op === 'setpass') {
+    let pass = rnd_(6);
+    if (b.op === 'setpass') {
+      pass = String(b.pass || '').trim();
+      if (pass.length < 4 || pass.length > 20 || /\s/.test(pass)) return { ok: false, error: 'Mật khẩu dài 4–20 ký tự, không có dấu cách' };
+    }
+    const salt = rnd_(8);
+    r.sh.getRange(r.row, 5, 1, 2).setValues([[hash_(pass, salt), salt]]);
+    r.sh.getRange(r.row, 10).setValue(enc_(pass, salt));
+    return { ok: true, user: st.user, pass: pass, name: st.name };
+  }
   if (b.op === 'disable' || b.op === 'enable') { r.sh.getRange(r.row, 7).setValue(b.op === 'disable' ? 'locked' : 'active'); return { ok: true }; }
   if (b.op === 'rename') { r.sh.getRange(r.row, 2).setValue(String(b.name || '').slice(0, 80)); return { ok: true }; }
   if (b.op === 'move') { ownClass_(u, b.classId); r.sh.getRange(r.row, 3).setValue(String(b.classId)); return { ok: true }; }
