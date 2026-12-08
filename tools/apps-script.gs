@@ -143,7 +143,7 @@ function profile_(u) {
  *  - Giáo viên (t): chỉ thêm / xoá học viên và mở / ẩn bài (Public/Private) cho các lớp quản lý giao cho mình.
  *  - Học viên (s): chỉ xem bài giáo viên đã mở cho lớp mình và làm bài.
  * TEACHER_SEES_PROGRESS = true nếu muốn giáo viên xem (chỉ xem) tiến độ, điểm, bài luận của học viên lớp mình. */
-const TEACHER_SEES_PROGRESS = false;
+const TEACHER_SEES_PROGRESS = true;
 function need_(u, roles) { if (!u || roles.indexOf(u.r) < 0) throw new Error('Phiên đăng nhập hết hạn hoặc không có quyền. Hãy đăng nhập lại.'); }
 function ownClass_(u, classId) {
   const c = classById_(classId); if (!c) throw new Error('Không tìm thấy lớp');
