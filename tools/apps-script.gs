@@ -132,12 +132,18 @@ function nid_(p) { return p + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh
 const DAY = 86400000;
 
 function profile_(u) {
-  if (u.r === 'a') return { role: 'admin', id: 'admin', name: 'Quản trị viên' };
+  if (u.r === 'a') return { role: 'admin', id: 'admin', name: 'Quản lý' };
   if (u.r === 't') { const t = teachers_().filter(x => x.id === u.id)[0]; return { role: 'teacher', id: t.id, name: t.name }; }
   const st = studentById_(u.id), c = classById_(st.classId) || { name: '', pub: [] };
   const t = teachers_().filter(x => x.id === c.teacherId)[0];
   return { role: 'student', id: st.id, name: st.name, user: st.user, classId: st.classId, className: c.name, teacherName: t ? t.name : '', pub: c.pub };
 }
+/* Phân quyền (từ 08/12/2026):
+ *  - Quản lý (a): toàn quyền.
+ *  - Giáo viên (t): chỉ thêm / xoá học viên và mở / ẩn bài (Public/Private) cho các lớp quản lý giao cho mình.
+ *  - Học viên (s): chỉ xem bài giáo viên đã mở cho lớp mình và làm bài.
+ * TEACHER_SEES_PROGRESS = true nếu muốn giáo viên xem (chỉ xem) tiến độ, điểm, bài luận của học viên lớp mình. */
+const TEACHER_SEES_PROGRESS = false;
 function need_(u, roles) { if (!u || roles.indexOf(u.r) < 0) throw new Error('Phiên đăng nhập hết hạn hoặc không có quyền. Hãy đăng nhập lại.'); }
 function ownClass_(u, classId) {
   const c = classById_(classId); if (!c) throw new Error('Không tìm thấy lớp');
@@ -156,12 +162,16 @@ function api_(b) {
     if (a === 'data') { need_(u, ['a', 't']); return data_(u); }
     if (a === 'createTeacher') { need_(u, ['a']); return createTeacher_(b); }
     if (a === 'teacher') { need_(u, ['a']); return teacherOp_(b); }
-    if (a === 'createClass') { need_(u, ['a', 't']); return createClass_(u, b); }
-    if (a === 'class') { need_(u, ['a', 't']); return classOp_(u, b); }
+    if (a === 'createClass') { need_(u, ['a']); return createClass_(u, b); }
+    if (a === 'class') { need_(u, ['a']); return classOp_(u, b); }
     if (a === 'setPublic') { need_(u, ['a', 't']); return setPublic_(u, b); }
     if (a === 'addStudents') { need_(u, ['a', 't']); return addStudents_(u, b); }
-    if (a === 'student') { need_(u, ['a', 't']); return studentOp_(u, b); }
-    if (a === 'honor') { need_(u, ['a', 't']); return honorOp_(u, b); }
+    if (a === 'student') {
+      need_(u, ['a', 't']);
+      if (u.r === 't' && b.op !== 'delete') throw new Error('Giáo viên chỉ được thêm hoặc xoá học viên. Việc khác hãy nhờ quản lý.');
+      return studentOp_(u, b);
+    }
+    if (a === 'honor') { need_(u, ['a']); return honorOp_(u, b); }
     return { ok: false, error: 'Không rõ thao tác' };
   } finally { lock.releaseLock(); }
 }
@@ -195,15 +205,16 @@ function data_(u) {
   const cid = {}; myC.forEach(c => cid[c.id] = 1);
   const myS = S.filter(s => cid[s.classId]);
   const sid = {}; myS.forEach(s => sid[s.id] = 1);
-  const ev = events_().filter(e => u.r === 'a' || sid[e.sid]);
+  const seeAll = u.r === 'a' || TEACHER_SEES_PROGRESS;
+  const ev = seeAll ? events_().filter(e => u.r === 'a' || sid[e.sid]) : [];
   const tn = {}; T.forEach(t => tn[t.id] = t.name);
   return {
     ok: true, user: profile_(u), sheetUrl: u.r === 'a' ? book_().getUrl() : '',
     teachers: u.r === 'a' ? T.map(t => ({ id: t.id, name: t.name, tail: t.tail, status: t.status, created: t.created })) : [],
-    classes: myC.map(c => ({ id: c.id, name: c.name, teacherId: c.teacherId, teacherName: tn[c.teacherId] || (c.teacherId ? '' : 'Quản trị viên'), pub: c.pub, created: c.created })),
+    classes: myC.map(c => ({ id: c.id, name: c.name, teacherId: c.teacherId, teacherName: tn[c.teacherId] || (c.teacherId ? '' : 'Quản lý'), pub: c.pub, created: c.created })),
     students: myS.map(s => ({ id: s.id, name: s.name, classId: s.classId, user: s.user, status: s.status, created: s.created, last: s.last })),
-    events: ev,
-    honors: honors_().filter(h => u.r === 'a' || cid[h.classId]).map(h => ({ id: h.id, sid: h.sid, code: h.code, t: h.t }))
+    events: ev, progress: seeAll,
+    honors: (seeAll ? honors_() : []).filter(h => u.r === 'a' || cid[h.classId]).map(h => ({ id: h.id, sid: h.sid, code: h.code, t: h.t }))
   };
 }
 
@@ -448,7 +459,7 @@ function honorOp_(u, b) {
   const quotes = (b.quotes || []).slice(0, 3).map(q => ({ q: norm(q.q || '').slice(0, 400), note: String(q.note || '').slice(0, 200) })).filter(q => q.q);
   if (!quotes.length) throw new Error('Cần ít nhất 1 câu trích dẫn từ bài làm làm bằng chứng');
   quotes.forEach(q => { if (nt.indexOf(q.q) < 0) throw new Error('Câu trích không có trong bài: “' + q.q.slice(0, 60) + '…”'); });
-  const teacher = u.r === 'a' ? 'Quản trị viên' : ((teachers_().filter(x => x.id === u.id)[0] || {}).name || '');
+  const teacher = u.r === 'a' ? 'Quản lý' : ((teachers_().filter(x => x.id === u.id)[0] || {}).name || '');
   const row = [b.id || nid_('VD'), new Date(), st.id, String(b.name || st.name).slice(0, 60), c.name, c.id, ev.code, new Date(ev.t), Number(ev.score) || (text.match(/\S+/g) || []).length,
     score, JSON.stringify(crit), JSON.stringify(quotes), String(b.comment || '').slice(0, 600), teacher, b.scope === 'class' ? 'class' : 'all',
     String(b.prompt || '').slice(0, 600), text.slice(0, 20000)];

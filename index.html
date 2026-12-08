@@ -973,7 +973,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#sform"))sres.hidden
 /* ---------- TÀI KHOẢN + BÁO LỖI ---------- */
 const un=document.getElementById("uname"), acct=document.getElementById("acct");
 function showMe(){const u=AU.user()||{};un.textContent=u.name||"Học viên IVY";
- document.getElementById("ucls").textContent=u.role==="student"?(u.className||""):u.role==="teacher"?"Giáo viên · xem toàn bộ bài":"Quản trị viên";
+ document.getElementById("ucls").textContent=u.role==="student"?(u.className||""):u.role==="teacher"?"Giáo viên · xem toàn bộ bài":"Quản lý";
  const n=IVY_TRACK?IVY_TRACK.pending():0;document.getElementById("usync").textContent=u.role!=="student"?"":n?`Đang chờ gửi ${n} kết quả…`:"✓ Đã gửi tiến độ cho giáo viên"}
 document.getElementById("nameBtn").addEventListener("click",()=>{const u=AU.user()||{};
  document.getElementById("aInfo").innerHTML=`<p style="margin:0 0 6px"><b>${esc(u.name||"")}</b></p>${u.role==="student"?`<p style="margin:0">Mã học sinh: <b>${esc(u.user||"")}</b><br>Lớp: ${esc(u.className||"")}${u.teacherName?" · GV "+esc(u.teacherName):""}<br>Số bài đã mở: ${(u.pub||[]).length}</p>`:`<p style="margin:0">${u.role==="teacher"?"Giáo viên":"Quản trị viên"} – xem được toàn bộ bài học.<br>Quản lý lớp, học sinh và bài Public/Private: <a href="quan-ly/">trang Quản lý</a></p>`}`;acct.hidden=false});

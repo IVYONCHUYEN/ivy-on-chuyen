@@ -150,9 +150,9 @@ table.acc td,table.acc th{white-space:normal}table.acc code,.mbox code{backgroun
 <header class="top">
   <a class="logo" href="../" title="Về trang học sinh"><span class="lg"><i>IVY</i>GIFTED</span><small id="whoami">Quản lý</small></a>
   <nav aria-label="Mục">
-    <button type="button" data-tab="hs" aria-pressed="true">Tiến độ</button>
-    <button type="button" data-tab="buoi" aria-pressed="false">Theo buổi</button>
-    <button type="button" data-tab="luan" aria-pressed="false">Bài luận</button>
+    <button type="button" data-tab="hs" aria-pressed="true" data-prog>Tiến độ</button>
+    <button type="button" data-tab="buoi" aria-pressed="false" data-prog>Theo buổi</button>
+    <button type="button" data-tab="luan" aria-pressed="false" data-prog>Bài luận</button>
     <button type="button" data-tab="lop" aria-pressed="false">Lớp & học sinh</button>
     <button type="button" data-tab="pub" aria-pressed="false">Bài Public/Private</button>
     <button type="button" data-tab="gv" aria-pressed="false" data-admin hidden>Giáo viên</button>
@@ -161,7 +161,7 @@ table.acc td,table.acc th{white-space:normal}table.acc code,.mbox code{backgroun
   <div class="tright">
     <button class="btn ghost" id="reload" type="button">↻ Làm mới</button>
     <a class="btn ghost" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>Mở Google Sheet ↗</a>
-    <button class="btn" id="xlsx" type="button">⬇ Xuất Excel</button>
+    <button class="btn" id="xlsx" type="button" data-prog>⬇ Xuất Excel</button>
     <button class="btn ghost" id="logout" type="button" hidden>Đăng xuất</button>
   </div>
 </header>
@@ -264,7 +264,7 @@ function color(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>
 
 /* ---------- nạp dữ liệu ---------- */
 const MK="ivy-mgr";
-let ACC={user:null,teachers:[],classes:[],students:[]};
+let ACC={user:null,teachers:[],classes:[],students:[]}, PROG=true;
 async function api(action,payload){
   const t=store.get(MK,null);
   const r=await fetch(window.IVY_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action,token:t&&t.token},payload||{}))});
@@ -280,11 +280,15 @@ async function load(){
     DEMO=false; EVENTS=j.events||[]; SHEET=j.sheetUrl||"";
     ACC={user:j.user,teachers:j.teachers||[],classes:j.classes||[],students:j.students||[],honors:j.honors||[]};
     const isA=ACC.user.role==="admin";
+    // Phân quyền: quản lý thấy mọi tab; giáo viên chỉ "Lớp & học sinh" (thêm/xoá học viên) và "Bài Public/Private"
+    PROG=isA||j.progress===true;
     document.querySelectorAll("[data-admin]").forEach(b=>b.hidden=!isA);
-    document.getElementById("whoami").textContent=(isA?"Quản trị · ":"Giáo viên · ")+ACC.user.name;
+    document.querySelectorAll("[data-prog]").forEach(b=>b.hidden=!PROG);
+    document.getElementById("whoami").textContent=(isA?"Quản lý · ":"Giáo viên · ")+ACC.user.name;
     document.getElementById("logout").hidden=false;
     const sl=document.getElementById("sheetLink"); sl.hidden=!SHEET; sl.href=SHEET||"#";
     if(!isA&&(tab==="gv"||tab==="ketnoi"))tab="hs";
+    if(!PROG&&(tab==="hs"||tab==="buoi"||tab==="luan"))tab="lop";
     render();
   }catch(e){
     if(e.server){store.set(MK,null);renderLogin(e.message);return}
@@ -294,10 +298,10 @@ async function load(){
 function renderLogin(err){
   document.getElementById("logout").hidden=true;
   app.innerHTML=`<form class="login" id="lf"><div style="display:flex;justify-content:center">${IVY_MASCOT.svg("wave","",'happy').replace('class="gifty"','style="width:120px"')}</div><h2 style="text-align:center">Đăng nhập trang Quản lý</h2>
-  <div class="gtabs"><button type="button" class="on" data-lr="t">Giáo viên</button><button type="button" data-lr="a">Quản trị</button></div>
-  <label class="muted" for="tk" id="tkl">Mã giáo viên (do quản trị cấp)</label><input id="tk" type="password" autocomplete="current-password" required>${err?`<div class="err">${esc(err)}</div>`:""}<button class="btn" type="submit" style="justify-content:center">Đăng nhập</button></form>`;
+  <div class="gtabs"><button type="button" class="on" data-lr="t">Giáo viên</button><button type="button" data-lr="a">Quản lý</button></div>
+  <label class="muted" for="tk" id="tkl">Mã giáo viên (do quản lý cấp)</label><input id="tk" type="password" autocomplete="current-password" required>${err?`<div class="err">${esc(err)}</div>`:""}<button class="btn" type="submit" style="justify-content:center">Đăng nhập</button></form>`;
   let role="t";
-  app.querySelectorAll("[data-lr]").forEach(b=>b.addEventListener("click",()=>{role=b.dataset.lr;app.querySelectorAll("[data-lr]").forEach(x=>x.classList.toggle("on",x===b));document.getElementById("tkl").textContent=role==="t"?"Mã giáo viên (do quản trị cấp)":"Mã quản trị"}));
+  app.querySelectorAll("[data-lr]").forEach(b=>b.addEventListener("click",()=>{role=b.dataset.lr;app.querySelectorAll("[data-lr]").forEach(x=>x.classList.toggle("on",x===b));document.getElementById("tkl").textContent=role==="t"?"Mã giáo viên (do quản lý cấp)":"Mã quản lý"}));
   document.getElementById("lf").addEventListener("submit",async e=>{e.preventDefault();const v=document.getElementById("tk").value.trim();
     try{const r=await fetch(window.IVY_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(role==="t"?{action:"login",role:"t",code:v}:{action:"login",role:"a",key:v})});const j=await r.json();
       if(!j.ok){renderLogin(j.error);return} store.set(MK,{token:j.token,user:j.user}); tab="hs"; load();}catch(x){renderLogin("Không kết nối được máy chủ")}});
@@ -368,8 +372,8 @@ function viewEssays(S){
   const list=[];S.forEach(s=>s.essays.forEach(e=>list.push({s,e})));
   list.sort((a,b)=>new Date(b.e.t)-new Date(a.e.t));
   window._ess=list;
-  const intro=list.length&&!DEMO?`<p class="muted" style="margin:0 0 10px">Bấm <b>🏆 Vinh danh</b> để chọn bài xuất sắc: chấm 4 tiêu chí, trích câu hay làm bằng chứng và nhận xét. Bài được vinh danh hiện ở cột phải trang học của học sinh.</p>`:"";
-  return list.length?intro+list.map(({s,e},i)=>{const h=honorOf(s.sid,e);return `<details class="essay"><summary>${DEMO?"":`<button type="button" class="hbtn${h?" on":""}" data-act="honor" data-k="${i}">${h?"🏆 Đã vinh danh · Sửa":"🏆 Vinh danh"}</button>`}<span class="tag">${esc(e.code)}</span> ${esc(s.name)} · <span class="muted">${esc(s.cls||"")} · ${fmtDT(e.t)} · ${e.words||0} từ</span></summary><p>${esc(e.text)}</p></details>`}).join(""):'<div class="card empty">Chưa có bài luận nào được nộp.</div>';
+  const intro=list.length&&!DEMO&&isAdmin()?`<p class="muted" style="margin:0 0 10px">Bấm <b>🏆 Vinh danh</b> để chọn bài xuất sắc: chấm 4 tiêu chí, trích câu hay làm bằng chứng và nhận xét. Bài được vinh danh hiện ở cột phải trang học của học sinh.</p>`:"";
+  return list.length?intro+list.map(({s,e},i)=>{const h=honorOf(s.sid,e);return `<details class="essay"><summary>${DEMO||!isAdmin()?"":`<button type="button" class="hbtn${h?" on":""}" data-act="honor" data-k="${i}">${h?"🏆 Đã vinh danh · Sửa":"🏆 Vinh danh"}</button>`}<span class="tag">${esc(e.code)}</span> ${esc(s.name)} · <span class="muted">${esc(s.cls||"")} · ${fmtDT(e.t)} · ${e.words||0} từ</span></summary><p>${esc(e.text)}</p></details>`}).join(""):'<div class="card empty">Chưa có bài luận nào được nộp.</div>';
 }
 function honorOf(sid,e){return (ACC.honors||[]).find(h=>h.sid===sid&&h.code===e.code&&h.t===e.t)||null}
 const CRIT=[["nd","Nội dung"],["bc","Bố cục & liên kết"],["tv","Từ vựng"],["ng","Ngữ pháp"]];
@@ -508,16 +512,17 @@ const ALL_ITEMS=(()=>{const L=[];C.PHASES.forEach(ph=>{C.sessions.filter(x=>x.ph
 function tname(id){const t=(ACC.teachers||[]).find(x=>x.id===id);return t?t.name:(id?"":"Chưa giao giáo viên")}
 function viewClasses(){
   const C2=ACC.classes||[], S2=ACC.students||[];
-  return `<div class="hrow"><h1>Lớp & tài khoản học sinh</h1><button class="btn" type="button" data-act="newClass">+ Tạo lớp</button></div>
+  return `<div class="hrow"><h1>Lớp & tài khoản học sinh</h1>${isAdmin()?'<button class="btn" type="button" data-act="newClass">+ Tạo lớp</button>':""}</div>
+  ${isAdmin()?"":'<p class="muted" style="margin-top:-6px">Giáo viên được <b>thêm</b> và <b>xoá</b> học viên trong lớp mình, và mở/ẩn bài ở tab “Bài Public/Private”. Tạo lớp, đặt lại mật khẩu, khoá hoặc chuyển lớp học viên: nhờ quản lý.</p>'}
   <p class="muted" style="margin-top:-6px">Mỗi học sinh có <b>mã học sinh</b> và <b>mật khẩu</b> riêng để đăng nhập trang học. Mật khẩu chỉ hiện một lần khi tạo hoặc đặt lại – hãy tải Excel hoặc sao chép gửi học sinh.</p>
   ${C2.length?C2.map(c=>{const ss=S2.filter(x=>x.classId===c.id);return `<section class="card ccard"><div class="chead"><div><h2 style="margin:0">${esc(c.name)}</h2><div class="muted">${isAdmin()?"Giáo viên: <b>"+esc(c.teacherName||tname(c.teacherId))+"</b> · ":""}${ss.length} học sinh · ${c.pub.length} bài đang Public</div></div>
-    <div class="acts"><button class="btn" type="button" data-act="addSt" data-id="${c.id}">+ Thêm học sinh</button><button class="btn ghost" type="button" data-act="goPub" data-id="${c.id}">Bài Public/Private</button><button class="btn ghost" type="button" data-act="renClass" data-id="${c.id}">Đổi tên</button>${isAdmin()?`<button class="btn ghost" type="button" data-act="assignClass" data-id="${c.id}">Đổi giáo viên</button>`:""}<button class="btn ghost danger" type="button" data-act="delClass" data-id="${c.id}">Xoá lớp</button></div></div>
+    <div class="acts"><button class="btn" type="button" data-act="addSt" data-id="${c.id}">+ Thêm học sinh</button><button class="btn ghost" type="button" data-act="goPub" data-id="${c.id}">Bài Public/Private</button>${isAdmin()?`<button class="btn ghost" type="button" data-act="renClass" data-id="${c.id}">Đổi tên</button><button class="btn ghost" type="button" data-act="assignClass" data-id="${c.id}">Đổi giáo viên</button><button class="btn ghost danger" type="button" data-act="delClass" data-id="${c.id}">Xoá lớp</button>`:""}</div></div>
     ${ss.length?`<table class="att acc"><thead><tr><th>Họ tên</th><th>Mã học sinh</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th></th></tr></thead><tbody>${ss.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td><code>${esc(x.user)}</code></td><td>${x.status==="active"?'<span class="st g">Hoạt động</span>':'<span class="st o">Đã khoá</span>'}</td><td>${x.last?fmtDT(x.last):'<span class="muted">Chưa đăng nhập</span>'}</td>
-      <td class="acts"><button class="btn ghost sm" type="button" data-act="reset" data-id="${x.id}">Đặt lại mật khẩu</button><button class="btn ghost sm" type="button" data-act="${x.status==="active"?"lockSt":"unlockSt"}" data-id="${x.id}">${x.status==="active"?"Khoá":"Mở khoá"}</button>${C2.length>1?`<button class="btn ghost sm" type="button" data-act="moveSt" data-id="${x.id}">Chuyển lớp</button>`:""}<button class="btn ghost sm danger" type="button" data-act="delSt" data-id="${x.id}">Xoá</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty" style="padding:18px">Lớp chưa có học sinh. Bấm “+ Thêm học sinh”.</div>'}</section>`}).join(""):'<div class="empty">Chưa có lớp nào. Bấm “+ Tạo lớp” để bắt đầu.</div>'}`;
+      <td class="acts">${isAdmin()?`<button class="btn ghost sm" type="button" data-act="reset" data-id="${x.id}">Đặt lại mật khẩu</button><button class="btn ghost sm" type="button" data-act="${x.status==="active"?"lockSt":"unlockSt"}" data-id="${x.id}">${x.status==="active"?"Khoá":"Mở khoá"}</button>${C2.length>1?`<button class="btn ghost sm" type="button" data-act="moveSt" data-id="${x.id}">Chuyển lớp</button>`:""}`:""}<button class="btn ghost sm danger" type="button" data-act="delSt" data-id="${x.id}">Xoá</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty" style="padding:18px">Lớp chưa có học sinh. Bấm “+ Thêm học sinh”.</div>'}</section>`}).join(""):`<div class="empty">${isAdmin()?"Chưa có lớp nào. Bấm “+ Tạo lớp” để bắt đầu.":"Bạn chưa được giao lớp nào. Nhờ quản lý tạo lớp và giao cho bạn."}</div>`}`;
 }
 function viewPublish(){
   const C2=ACC.classes||[];
-  if(!C2.length) return '<div class="hrow"><h1>Bài Public/Private</h1></div><div class="empty">Tạo lớp trước ở tab “Lớp & học sinh”, sau đó chọn bài Public cho lớp.</div>';
+  if(!C2.length) return '<div class="hrow"><h1>Bài Public/Private</h1></div><div class="empty">'+(isAdmin()?"Tạo lớp trước ở tab “Lớp & học sinh”, sau đó chọn bài Public cho lớp.":"Bạn chưa được giao lớp nào. Nhờ quản lý tạo lớp và giao cho bạn.")+'</div>';
   if(!C2.find(c=>c.id===pubClass)){pubClass=C2[0].id;pubDraft=null}
   const cl=C2.find(c=>c.id===pubClass); if(!pubDraft) pubDraft=new Set(cl.pub);
   const dirty=JSON.stringify([...pubDraft].sort())!==JSON.stringify(cl.pub.slice().sort());
