@@ -1,8 +1,24 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-12-07 02:13",
+ "updated": "2026-12-10 18:13",
  "items": [
+  {
+   "id": "261210-most-powerful-women",
+   "date": "2026-12-10",
+   "title": "Japan's Takaichi tops list of most powerful women",
+   "url": "https://breakingnewsenglish.com/2612/261210-most-powerful-women.html",
+   "base": "https://breakingnewsenglish.com/2612/261210-most-powerful-women",
+   "levels": {
+    "2": "https://breakingnewsenglish.com/2612/261210-most-powerful-women-2.html",
+    "3": "https://breakingnewsenglish.com/2612/261210-most-powerful-women.html"
+   },
+   "kind": "easier",
+   "level": 3,
+   "topic": "Powerful Women",
+   "excerpt": "Japan's Prime Minister Sanae Takaichi has been named the world's most powerful woman by a famous American business magazine. She topped the Forbes list of The World's Most Powerful Women of 2026.",
+   "words": 226
+  },
   {
    "id": "261207-african-youth-survey",
    "date": "2026-12-07",
