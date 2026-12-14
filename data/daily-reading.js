@@ -1,8 +1,26 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-12-10 18:13",
+ "updated": "2026-12-14 09:25",
  "items": [
+  {
+   "id": "261214-canada-spy-service",
+   "date": "2026-12-14",
+   "title": "Canada to create its first 'spy agency'",
+   "url": "https://breakingnewsenglish.com/2612/261214-canada-spy-service.html",
+   "base": "https://breakingnewsenglish.com/2612/261214-canada-spy-service",
+   "levels": {
+    "4": "https://breakingnewsenglish.com/2612/261214-canada-spy-service-4.html",
+    "5": "https://breakingnewsenglish.com/2612/261214-canada-spy-service-5.html",
+    "6": "https://breakingnewsenglish.com/2612/261214-canada-spy-service.html"
+   },
+   "listen": "https://breakingnewsenglish.com/2612/261214-canada-spy-service-4l.html",
+   "kind": "harder",
+   "level": 4,
+   "topic": "Spying",
+   "excerpt": "Canada has announced its first \"spy\" service. Prime Minister Mark Carney revealed details last week.",
+   "words": 134
+  },
   {
    "id": "261210-most-powerful-women",
    "date": "2026-12-10",
