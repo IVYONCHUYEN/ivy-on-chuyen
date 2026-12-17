@@ -1,8 +1,24 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-12-14 09:25",
+ "updated": "2026-12-18 00:11",
  "items": [
+  {
+   "id": "261217-ai-and-creativity",
+   "date": "2026-12-17",
+   "title": "Scientist warns AI could harm creativity",
+   "url": "https://breakingnewsenglish.com/2612/261217-ai-and-creativity.html",
+   "base": "https://breakingnewsenglish.com/2612/261217-ai-and-creativity",
+   "levels": {
+    "2": "https://breakingnewsenglish.com/2612/261217-ai-and-creativity-2.html",
+    "3": "https://breakingnewsenglish.com/2612/261217-ai-and-creativity.html"
+   },
+   "kind": "easier",
+   "level": 3,
+   "topic": "AI and Creativity",
+   "excerpt": "A scientist has warned that artificial intelligence (AI) could harm human creativity. Professor Adam Green, from Georgetown University in the USA, has been studying the relationship between AI and human creativity.",
+   "words": 228
+  },
   {
    "id": "261214-canada-spy-service",
    "date": "2026-12-14",
