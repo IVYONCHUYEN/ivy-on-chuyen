@@ -130,7 +130,7 @@ function verify_(tok) {
   } catch (e) { return null; }
 }
 /* Mật khẩu học sinh được lưu thêm ở dạng mã hoá (khoá lấy từ TOKEN_SECRET) để giáo viên/quản lý xem lại được.
- * Đăng nhập vẫn kiểm tra bằng bản băm. Mật khẩu tạo trước 08/12/2026 không có bản mã hoá: cần đặt lại một lần. */
+ * Đăng nhập vẫn kiểm tra bằng bản băm. Mật khẩu tạo trước 08/12/2026 không có bản mã hoá: được lưu khi em đăng nhập lần tới, hoặc khi đặt lại. */
 function pwKey_(salt) { return Utilities.computeHmacSha256Signature('pw|' + salt, secret_()); }
 function xor_(bytes, key) { return bytes.map((x, i) => ((x ^ key[i % key.length]) << 24) >> 24); }
 function enc_(pass, salt) { return b64_(xor_(Utilities.newBlob(String(pass)).getBytes(), pwKey_(salt))); }
@@ -206,7 +206,12 @@ function login_(b) {
   const st = students_().filter(x => x.user.toLowerCase() === user)[0];
   if (!st || st.hash !== hash_(pass, st.salt)) return { ok: false, error: 'Sai mã học sinh hoặc mật khẩu' };
   if (st.status !== 'active') return { ok: false, error: 'Tài khoản đang bị khoá, em hỏi giáo viên nhé' };
-  const r = findRow_('Học sinh', S_HEAD, st.id); if (r) r.sh.getRange(r.row, 9).setValue(new Date());
+  const r = findRow_('Học sinh', S_HEAD, st.id);
+  if (r) {
+    r.sh.getRange(r.row, 9).setValue(new Date());
+    // Tài khoản cũ (trước 08/12/2026) chưa có bản mã hoá: lưu lại ngay khi em đăng nhập đúng, để giáo viên xem được.
+    if (!st.enc) r.sh.getRange(r.row, 10).setValue(enc_(pass, st.salt));
+  }
   const u = { r: 's', id: st.id, v: String(st.hash).slice(0, 8), exp: Date.now() + 120 * DAY };
   return { ok: true, token: sign_(u), user: profile_(u) };
 }
