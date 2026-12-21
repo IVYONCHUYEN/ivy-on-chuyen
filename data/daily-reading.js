@@ -1,8 +1,26 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-12-18 00:11",
+ "updated": "2026-12-21 08:58",
  "items": [
+  {
+   "id": "261221-star-of-bethlehem",
+   "date": "2026-12-21",
+   "title": "Star of Bethlehem may not have existed, says study",
+   "url": "https://breakingnewsenglish.com/2612/261221-star-of-bethlehem.html",
+   "base": "https://breakingnewsenglish.com/2612/261221-star-of-bethlehem",
+   "levels": {
+    "4": "https://breakingnewsenglish.com/2612/261221-star-of-bethlehem-4.html",
+    "5": "https://breakingnewsenglish.com/2612/261221-star-of-bethlehem-5.html",
+    "6": "https://breakingnewsenglish.com/2612/261221-star-of-bethlehem.html"
+   },
+   "listen": "https://breakingnewsenglish.com/2612/261221-star-of-bethlehem-4l.html",
+   "kind": "harder",
+   "level": 4,
+   "topic": "The Star of Bethlehem",
+   "excerpt": "A key part of the birth of Jesus is the Star of Bethlehem guiding three wise men to Bethlehem. This is told in the Gospel of Matthew.",
+   "words": 172
+  },
   {
    "id": "261217-ai-and-creativity",
    "date": "2026-12-17",
