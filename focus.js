@@ -1,7 +1,8 @@
 /* IVY GIFTED – chế độ làm bài: khi học sinh bắt đầu một bài tập, màn hình chỉ còn nội dung bài.
    Dùng chung cho index.html (vỏ trang học) và các trang bài (lesson.html, buoi-2, de-on-1 – mở trong khung hoặc mở riêng).
    Lớp trên <html>: "ivy-focus" = đang ở chế độ làm bài; "ivy-doing" = đang làm, chưa nộp (chưa cho thoát).
-   Trang bài gọi: enter() khi bắt đầu · done() khi nộp xong (hiện nút về màn hình chính) · exit() để về màn hình chính. */
+   Trang bài gọi: enter() khi bắt đầu · done() khi nộp xong (hiện nút về màn hình chính) · exit() để về màn hình chính ·
+   watch() để đếm số lần thoát màn hình trong bài tính giờ. */
 (function () {
   const ROOT = document.currentScript.src.replace(/focus\.js.*$/, "");
   const top = (() => { try { if (window.top !== window && window.top.document && window.top.IVY_FOCUS) return window.top; } catch (e) {} return window; })();
@@ -24,13 +25,14 @@
 
   function enter() { css(); drop("ivyHome"); const fresh = !has("ivy-doing"); mark("ivy-focus", true); mark("ivy-doing", true); if (fresh) top.scrollTo(0, 0); }
   function done() {
+    unwatch();
     if (!has("ivy-focus")) return;
     css(); drop("ivyAsk"); mark("ivy-doing", false);
     if ($("ivyHome")) return;
     const b = host.createElement("button"); b.id = "ivyHome"; b.type = "button"; b.textContent = "✓ Hoàn thành · Về màn hình chính";
     b.addEventListener("click", exit); host.body.appendChild(b);
   }
-  function clear() { mark("ivy-focus", false); mark("ivy-doing", false); drop("ivyHome"); drop("ivyAsk"); }
+  function clear() { unwatch(); mark("ivy-focus", false); mark("ivy-doing", false); drop("ivyHome"); drop("ivyAsk"); }
   function exit() { clear(); if (top.IVY_HOME) top.IVY_HOME(); else top.location.href = ROOT + "#hom-nay"; }
   function toast(t) { css(); drop("ivyToast"); const d = host.createElement("div"); d.id = "ivyToast"; d.setAttribute("role", "status"); d.textContent = t; host.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
   /* Hỏi lại khi nộp mà còn câu trống. onSubmit: vẫn nộp · onBack: quay lại làm tiếp */
@@ -41,5 +43,44 @@
     d.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b) return; d.remove(); b.dataset.a === "s" ? onSubmit() : onBack && onBack(); });
     host.body.appendChild(d); d.querySelector(".pri").focus();
   }
-  window.IVY_FOCUS = { enter, done, exit, clear, toast, askBlank, on: () => has("ivy-focus"), doing: () => has("ivy-doing") };
+  /* Bảng thông báo một nút */
+  function notice(title, msg, btn) {
+    css(); drop("ivyAsk");
+    const d = host.createElement("div"); d.id = "ivyAsk"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "ivyAskT");
+    d.innerHTML = `<div class="bx"><h3 id="ivyAskT">${title}</h3><p>${msg}</p><div class="rw"><button type="button" class="pri">${btn}</button></div></div>`;
+    d.querySelector(".pri").addEventListener("click", () => d.remove()); host.body.appendChild(d); d.querySelector(".pri").focus();
+  }
+
+  /* ---- Đếm số lần thoát màn hình: quá MAX_OUT lần thì tự nộp ----
+     Tính là thoát: chuyển tab, thu nhỏ, sang ứng dụng khác, khoá màn hình (trang bị ẩn);
+     hoặc trang vẫn hiện nhưng em bấm sang cửa sổ khác từ BLUR_MS trở lên; hoặc đóng trang rồi mở lại sau CLOSE_MS.
+     Tải lại trang nhanh thì không tính. Số lần lưu trong cur.out nên tải lại không bị xoá. */
+  const MAX_OUT = 2, BLUR_MS = 3000, CLOSE_MS = 10000;
+  let W = null, wake = null;
+  const isOut = cur => (cur.out || 0) > MAX_OUT;
+  function awake() { try { top.navigator.wakeLock.request("screen").then(l => { if (W) { if (wake) wake.release(); wake = l } else l.release() }).catch(() => {}) } catch (e) {} } // giữ màn hình sáng khi nghe audio
+  function unwatch() { if (!W) return; clearInterval(W.timer); W = null; if (wake) { wake.release().catch(() => {}); wake = null } }
+  function leave() {
+    if (!W || W.away) return; W.away = true;
+    const n = W.cur.out = (W.cur.out || 0) + 1; W.save();
+    if (n > MAX_OUT) { const w = W; unwatch(); w.submit(); }
+    else notice(`⚠️ Cảnh báo ${n}/${MAX_OUT}: em vừa thoát màn hình làm bài`, n < MAX_OUT ? `Em chỉ được thoát tối đa ${MAX_OUT} lần. Quá ${MAX_OUT} lần, bài sẽ tự động nộp.` : "Đây là lần cuối. Nếu em thoát thêm một lần nữa, bài sẽ tự động nộp ngay.", "Tiếp tục làm bài");
+  }
+  function check() {
+    if (!W) return;
+    if (host.visibilityState === "hidden") return leave();
+    if (host.hasFocus()) { W.away = false; W.blur = 0; W.seen = true; return; }
+    if (!W.seen) return; // trang vừa mở, chưa từng được bấm vào
+    if (!W.blur) W.blur = Date.now(); else if (Date.now() - W.blur >= BLUR_MS) leave();
+  }
+  function watch(cur, save, submit) {
+    unwatch(); W = { cur, save, submit, away: false, blur: 0, seen: false, timer: setInterval(check, 500) }; awake();
+    const left = cur.left; delete cur.left; if (left) save();
+    if (left && Date.now() - left > CLOSE_MS) { leave(); if (W) W.away = false; }
+  }
+  document.addEventListener("visibilitychange", () => { if (!W) return; check(); if (W && document.visibilityState === "visible") awake(); });
+  window.addEventListener("pagehide", () => { if (!W) return; if (!W.away) { W.cur.left = Date.now(); W.save(); } unwatch(); });
+  window.addEventListener("pageshow", e => { if (e.persisted && has("ivy-doing")) top.location.reload(); });
+
+  window.IVY_FOCUS = { watch, isOut, notice, MAX_OUT, enter, done, exit, clear, toast, askBlank, on: () => has("ivy-focus"), doing: () => has("ivy-doing") };
 })();

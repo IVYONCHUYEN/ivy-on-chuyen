@@ -319,7 +319,7 @@ const fmtD = t => { const d = new Date(t), p = x => String(x).padStart(2,'0'); r
 function renderHist(){
   if (!ATT.hist.length) { histEl.innerHTML = ''; return; }
   histEl.innerHTML = `<h3>Lịch sử làm bài</h3><table class="tbl"><tr><th>Lần</th><th>Thời điểm</th><th>Điểm tự chấm</th><th>Thời gian làm</th><th></th></tr>${ATT.hist.map((x,i) =>
-    `<tr><td>${i+1}/${MAXA}</td><td>${fmtD(x.t)}</td><td><b>${String(x.score).replace('.',',')}</b> / ${autoPts}${x.auto ? ' (hết giờ)' : ''}</td><td>${fmtT(x.dur)}</td><td><button class="btn ghost" type="button" data-rv="${i}">Xem lại</button></td></tr>`).join('')}</table>`;
+    `<tr><td>${i+1}/${MAXA}</td><td>${fmtD(x.t)}</td><td><b>${String(x.score).replace('.',',')}</b> / ${autoPts}${x.auto ? ' (hết giờ)' : x.kick ? ' (thoát màn hình, tự nộp)' : ''}</td><td>${fmtT(x.dur)}</td><td><button class="btn ghost" type="button" data-rv="${i}">Xem lại</button></td></tr>`).join('')}</table>`;
 }
 const sb = [document.getElementById('submit'), document.getElementById('submit2')], rb = document.getElementById('reset');
 function mode(m){ // intro | doing | graded | locked
@@ -328,25 +328,30 @@ function mode(m){ // intro | doing | graded | locked
   rb.textContent = `Làm lại (lần ${ATT.hist.length + 1}/${MAXA})`;
 }
 function intro(){ stopClock(); clearMarks(); mode('intro'); clock.textContent = `${D.minutes}:00`;
-  gateEl.innerHTML = `<b>Lần làm ${ATT.hist.length + 1}/${MAXA}</b> · ${D.minutes} phút. Đồng hồ chạy khi em bấm bắt đầu, hết giờ bài tự nộp. Lần 1–2 chỉ báo câu đúng/sai; đáp án hiện sau lần ${MAXA}. <button class="btn" type="button" id="go">Bắt đầu làm bài</button>`;
+  gateEl.innerHTML = `<b>Lần làm ${ATT.hist.length + 1}/${MAXA}</b> · ${D.minutes} phút. Đồng hồ chạy khi em bấm bắt đầu, hết giờ bài tự nộp. Không thoát màn hình khi làm bài: quá ${IVY_FOCUS.MAX_OUT} lần, bài sẽ tự động nộp. Lần 1–2 chỉ báo câu đúng/sai; đáp án hiện sau lần ${MAXA}. <button class="btn" type="button" id="go">Bắt đầu làm bài</button>`;
   document.getElementById('go').onclick = () => { ATT.cur = { n: ATT.hist.length + 1, start: Date.now(), deadline: Date.now() + D.minutes * 60000 }; saveAtt(); doing(); };
   renderHist(); }
 function doing(){ clearMarks(); REVEAL = false; setInputs(true); mode('doing'); gateEl.innerHTML = `<b>Đang làm lần ${ATT.cur.n}/${MAXA}.</b> Bài được lưu tự động.`;
-  renderHist(); if (Date.now() >= ATT.cur.deadline) { submit(true); return; } IVY_FOCUS.enter(); runClock(); }
+  renderHist(); if (Date.now() >= ATT.cur.deadline) { submit(true); return; }
+  if (IVY_FOCUS.isOut(ATT.cur)) { submit(false, true); return; }
+  IVY_FOCUS.enter(); runClock(); IVY_FOCUS.watch(ATT.cur, saveAtt, () => submit(false, true)); }
 function graded(){ stopClock(); const last = ATT.hist[ATT.hist.length - 1]; restore(last.ans); REVEAL = false; grading = ATT.hist.length - 1; grade(); setInputs(false); mode('graded');
   clock.textContent = '—'; gateEl.innerHTML = `<b>Lần ${ATT.hist.length}/${MAXA}: ${String(last.score).replace('.',',')} / ${autoPts} điểm.</b> Ô đỏ là câu sai – xem lại rồi bấm “Làm lại”. Còn ${MAXA - ATT.hist.length} lần; đáp án hiện sau lần ${MAXA}.`; renderHist(); }
 function locked(){ stopClock(); const last = ATT.hist[ATT.hist.length - 1]; restore(last.ans); REVEAL = true; grading = ATT.hist.length - 1; grade(); setInputs(false); mode('locked');
   clock.textContent = '—'; gateEl.innerHTML = `<b>${last.score >= autoPts ? '🎉 Em làm đúng hết phần tự chấm!' : 'Em đã dùng hết ' + MAXA + ' lần làm bài.'}</b> Bài đã khoá – dưới đây là bài làm lần cuối kèm đáp án.`; renderHist(); }
 function current(){ grading = -1; if (ATT.cur) return doing(); if (ATT.locked) return locked(); if (ATT.hist.length) return graded(); intro(); }
-function submit(auto){
+// auto: hết giờ · kick: thoát màn hình quá số lần cho phép
+function submit(auto, kick){
   if (!ATT.cur) return; stopClock();
   const final = ATT.hist.length + 1 >= MAXA;
-  ATT.hist.push({ t: Date.now(), dur: Math.min(D.minutes * 60, (Date.now() - ATT.cur.start) / 1000), score: 0, ans: JSON.parse(JSON.stringify(state)), auto: !!auto });
+  ATT.hist.push({ t: Date.now(), dur: Math.min(D.minutes * 60, (Date.now() - ATT.cur.start) / 1000), score: 0, ans: JSON.parse(JSON.stringify(state)), auto: !!auto, out: ATT.cur.out || 0, kick: !!kick });
   ATT.cur = null; grading = ATT.hist.length - 1; REVEAL = final;
   let s = grade(); if (!final && s >= autoPts) { REVEAL = true; s = grade(); }
   if (REVEAL) ATT.locked = true; saveAtt();
   report(ATT.hist.length - 1, 0);
-  current(); IVY_FOCUS.done(); window.scrollTo({ top: 0 });
+  current(); IVY_FOCUS.done();
+  if (kick) IVY_FOCUS.notice("Bài đã tự động nộp", `Em đã thoát màn hình làm bài quá ${IVY_FOCUS.MAX_OUT} lần nên bài được nộp với những câu em đã làm.`, "Xem kết quả");
+  window.scrollTo({ top: 0 });
 }
 // nộp bằng tay: còn câu trống thì hỏi lại (câu sửa lỗi cần đủ cả hai ô)
 function askSubmit(){
@@ -363,7 +368,7 @@ function report(i, tries){
   if (Object.values(AIR).includes('wait') && tries < 25) { setTimeout(() => report(i, tries + 1), 1000); return; }
   const x = ATT.hist[i];
   IVY_TRACK.send({ type: 'score', code: 'MT1', score: x.score, total: autoPts, detail: { lan: i + 1, dur: Math.round(x.dur) },
-    text: JSON.stringify({ v: 1, kind: 'exam', lan: i + 1, dur: Math.round(x.dur), lim: D.minutes * 60, auto: x.auto, a: x.ans }) });
+    text: JSON.stringify({ v: 1, kind: 'exam', lan: i + 1, dur: Math.round(x.dur), lim: D.minutes * 60, auto: x.auto, out: x.out, kick: x.kick, a: x.ans }) });
 }
 sb.forEach(b => b.onclick = askSubmit);
 rb.onclick = () => { if (!ATT.locked && ATT.hist.length < MAXA) intro(); };

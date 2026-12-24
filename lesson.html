@@ -482,18 +482,19 @@ function practice(L){
   /* ---- các trạng thái ---- */
   function renderHist(){const h=el.querySelector("#pHist");
     if(!S.hist.length){h.innerHTML="";return}
-    h.innerHTML=`<h3>Lịch sử làm bài</h3><table><thead><tr><th>Lần</th><th>Thời điểm</th><th>Điểm</th><th>Thời gian làm</th><th></th></tr></thead><tbody>${S.hist.map((x,i)=>`<tr><td>${i+1}/${MAXA}</td><td>${fmtD(x.t)}</td><td><b>${x.score}</b> / ${x.total}${x.auto?' <small class="note">(hết giờ)</small>':""}</td><td>${fmtT(x.dur)}</td><td><button class="btn ghost sm" data-rv="${i}">Xem lại</button></td></tr>`).join("")}</tbody></table>`}
+    h.innerHTML=`<h3>Lịch sử làm bài</h3><table><thead><tr><th>Lần</th><th>Thời điểm</th><th>Điểm</th><th>Thời gian làm</th><th></th></tr></thead><tbody>${S.hist.map((x,i)=>`<tr><td>${i+1}/${MAXA}</td><td>${fmtD(x.t)}</td><td><b>${x.score}</b> / ${x.total}${x.auto?' <small class="note">(hết giờ)</small>':x.kick?' <small class="note">(thoát màn hình, tự nộp)</small>':""}</td><td>${fmtT(x.dur)}</td><td><button class="btn ghost sm" data-rv="${i}">Xem lại</button></td></tr>`).join("")}</tbody></table>`}
   function setBar(mode){const gr=el.querySelector("#gr"),rs=el.querySelector("#rs"),at=el.querySelector("#attn");
     gr.hidden=mode!=="doing";rs.hidden=mode!=="graded";gr.disabled=false;
     rs.textContent=`Làm lại (lần ${used()+1}/${MAXA})`;
     at.textContent=mode==="doing"?`· Lần ${S.cur.n}/${MAXA}`:mode==="locked"?"· Đã khoá – xem đáp án bên dưới":`· Đã làm ${used()}/${MAXA} lần`;
     const last=S.hist[S.hist.length-1];el.querySelector("#sc").textContent=mode==="doing"?"–":last?last.score:"–"}
   function stateIntro(){stopClock();rv.hidden=true;qsBox.hidden=true;bar.hidden=true;
-    gate.innerHTML=`<div class="gate"><div class="big">⏱️</div><h3>Lần làm ${used()+1}/${MAXA}</h3><p>${total} câu · thời gian <b>${MIN} phút</b>. Đồng hồ bắt đầu chạy khi em bấm nút, hết giờ bài tự nộp.<br>Lần 1–2 chỉ báo câu đúng/sai; đáp án hiện sau lần ${MAXA}.</p><button class="btn" id="go">Bắt đầu làm bài</button></div>`;
+    gate.innerHTML=`<div class="gate"><div class="big">⏱️</div><h3>Lần làm ${used()+1}/${MAXA}</h3><p>${total} câu · thời gian <b>${MIN} phút</b>. Đồng hồ bắt đầu chạy khi em bấm nút, hết giờ bài tự nộp.<br><b>Không thoát màn hình khi làm bài:</b> quá ${IVY_FOCUS.MAX_OUT} lần, bài sẽ tự động nộp.<br>Lần 1–2 chỉ báo câu đúng/sai; đáp án hiện sau lần ${MAXA}.</p><button class="btn" id="go">Bắt đầu làm bài</button></div>`;
     gate.querySelector("#go").addEventListener("click",()=>{const prev=S.hist[S.hist.length-1];S.cur={n:used()+1,start:Date.now(),deadline:Date.now()+MIN*60000,ans:prev?prev.ans:{}};save();stateDoing()});renderHist()}
   function stateDoing(){gate.innerHTML="";rv.hidden=true;qsBox.hidden=false;bar.hidden=false;clearMarks();fill(S.cur.ans);lock(false);
     qsBox.querySelectorAll("details").forEach(d=>d.hidden=true);setBar("doing");renderHist();
-    if(Date.now()>=S.cur.deadline){submit(true);return}IVY_FOCUS.enter();runClock()}
+    if(Date.now()>=S.cur.deadline){submit(true);return}if(IVY_FOCUS.isOut(S.cur)){submit(false,true);return}
+    IVY_FOCUS.enter();runClock();IVY_FOCUS.watch(S.cur,save,()=>submit(false,true))}
   function stateGraded(){stopClock();gate.innerHTML="";rv.hidden=true;qsBox.hidden=false;bar.hidden=false;const last=S.hist[S.hist.length-1];
     show(last.ans,last.res,false);lock(true);setBar("graded");renderHist();
     gate.innerHTML=`<div class="gate sm"><b>Lần ${used()}/${MAXA}: ${last.score}/${last.total} câu đúng${L.fulltest?` · điểm quy đổi <span style="font-size:1.25em">${(last.score/last.total*10).toFixed(1)}/10</span>`:""}.</b> Câu sai được tô đỏ – em xem lại lý thuyết rồi bấm <b>Làm lại</b>. Còn ${MAXA-used()} lần.</div>`}
@@ -502,18 +503,19 @@ function practice(L){
     gate.innerHTML=`<div class="gate sm">${L.fulltest?`<b>Điểm lần cuối: ${last.score}/${last.total} câu đúng · quy đổi ${(last.score/last.total*10).toFixed(1)}/10.</b> `:""}${last.score===last.total?"🎉 Em làm đúng hết!":"Em đã dùng hết "+MAXA+" lần làm bài."} Bài đã khoá – dưới đây là bài làm lần cuối kèm đáp án và giải thích.</div>`}
   function current(){if(S.cur)return stateDoing();if(S.locked)return stateLocked();if(used())return stateGraded();stateIntro()}
 
-  function submit(auto){if(!S.cur||el.dataset.busy)return;el.dataset.busy=1;stopClock();
+  /* auto: hết giờ · kick: thoát màn hình quá số lần cho phép */
+  function submit(auto,kick){if(!S.cur||el.dataset.busy)return;el.dataset.busy=1;stopClock();
     const a=read();S.cur.ans=a;save();lock(true);el.querySelector("#gr").disabled=true;
     gate.innerHTML=`<div class="gate sm">⏳ Đang chấm bài…</div>`;
     judge(a).then(res=>{const sc=score(res);
-      S.hist.push({t:Date.now(),dur:Math.min(MIN*60,(Date.now()-S.cur.start)/1000),score:sc,total,ans:a,res,auto:!!auto});
+      S.hist.push({t:Date.now(),dur:Math.min(MIN*60,(Date.now()-S.cur.start)/1000),score:sc,total,ans:a,res,auto:!!auto,out:S.cur.out||0,kick:!!kick});
       S.cur=null;if(S.hist.length>=MAXA||sc===total)S.locked=true;save();delete el.dataset.busy;
       if(window.IVY_TRACK){const H=S.hist[S.hist.length-1],why={};Object.keys(res).forEach(k=>{if(k.startsWith("why_"))why[k.slice(4)]=res[k]});
         const sent=IVY_TRACK.send({type:"score",code:L.code,score:sc,total,detail:Object.assign(detail(res),{lan:S.hist.length,dur:Math.round(H.dur)}),
-          text:JSON.stringify({v:1,lan:S.hist.length,dur:Math.round(H.dur),lim:MIN*60,auto:!!auto,a,r:graders.map(g=>res[g.id]?1:0).join(""),why})});
+          text:JSON.stringify({v:1,lan:S.hist.length,dur:Math.round(H.dur),lim:MIN*60,auto:!!auto,out:H.out,kick:H.kick,a,r:graders.map(g=>res[g.id]?1:0).join(""),why})});
         const n=el.querySelector("#sentNote");if(n)n.textContent=sent?"✓ Đã gửi điểm cho giáo viên":"Đăng ký tên ở trang chủ để giáo viên nhận được điểm"}
       const best=store.get("best-"+L.code,0);if(sc>best)store.set("best-"+L.code,sc);
-      current();IVY_FOCUS.done();el.scrollIntoView({behavior:"smooth"})})}
+      current();IVY_FOCUS.done();if(kick)IVY_FOCUS.notice("Bài đã tự động nộp",`Em đã thoát màn hình làm bài quá ${IVY_FOCUS.MAX_OUT} lần nên bài được nộp với những câu em đã làm.`,"Xem kết quả");el.scrollIntoView({behavior:"smooth"})})}
   /* câu chưa làm (câu sửa lỗi cần đủ cả hai ô) */
   const blanks=a=>graders.filter(g=>{const v=a[g.id];return g.type==="mcq"?v<0:g.type==="fix"?v.k<0||!v.v.trim():!v.trim()});
 
