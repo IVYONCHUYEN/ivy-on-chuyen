@@ -1,0 +1,45 @@
+/* IVY GIFTED – chế độ làm bài: khi học sinh bắt đầu một bài tập, màn hình chỉ còn nội dung bài.
+   Dùng chung cho index.html (vỏ trang học) và các trang bài (lesson.html, buoi-2, de-on-1 – mở trong khung hoặc mở riêng).
+   Lớp trên <html>: "ivy-focus" = đang ở chế độ làm bài; "ivy-doing" = đang làm, chưa nộp (chưa cho thoát).
+   Trang bài gọi: enter() khi bắt đầu · done() khi nộp xong (hiện nút về màn hình chính) · exit() để về màn hình chính. */
+(function () {
+  const ROOT = document.currentScript.src.replace(/focus\.js.*$/, "");
+  const top = (() => { try { if (window.top !== window && window.top.document && window.top.IVY_FOCUS) return window.top; } catch (e) {} return window; })();
+  const host = top.document, docs = host === document ? [document] : [document, host];
+  const mark = (c, on) => docs.forEach(d => d.documentElement.classList.toggle(c, on));
+  const has = c => host.documentElement.classList.contains(c);
+  const $ = id => host.getElementById(id);
+  const drop = id => { const e = $(id); if (e) e.remove(); };
+
+  const CSS = `
+#ivyHome{position:fixed;right:18px;bottom:18px;z-index:9998;border:0;cursor:pointer;background:#15803d;color:#fff;font:700 16px/1.2 "Quicksand",system-ui,sans-serif;padding:14px 20px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#ivyAsk{position:fixed;inset:0;z-index:10001;background:rgba(17,24,39,.5);display:grid;place-items:center;padding:16px;font-family:"Quicksand",system-ui,sans-serif}
+#ivyAsk .bx{background:#fff;color:#1f2328;border-radius:16px;padding:22px;width:min(440px,100%);box-sizing:border-box}
+#ivyAsk h3{margin:0 0 8px;font-size:19px;color:#9b1c1c}#ivyAsk p{margin:0 0 18px;font-size:15px;line-height:1.55}
+#ivyAsk .rw{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#ivyAsk button{font:700 15px "Quicksand",system-ui,sans-serif;border-radius:12px;padding:11px 18px;cursor:pointer;border:1px solid #e3e6eb;background:#fff;color:#1f2328}
+#ivyAsk button.pri{background:#9b1c1c;border-color:#9b1c1c;color:#fff}
+#ivyToast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:10000;background:#1f2328;color:#fff;font:700 15px/1.4 "Quicksand",system-ui,sans-serif;padding:12px 20px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center}`;
+  function css() { if ($("ivyFocusCss")) return; const s = host.createElement("style"); s.id = "ivyFocusCss"; s.textContent = CSS; host.head.appendChild(s); }
+
+  function enter() { css(); drop("ivyHome"); const fresh = !has("ivy-doing"); mark("ivy-focus", true); mark("ivy-doing", true); if (fresh) top.scrollTo(0, 0); }
+  function done() {
+    if (!has("ivy-focus")) return;
+    css(); drop("ivyAsk"); mark("ivy-doing", false);
+    if ($("ivyHome")) return;
+    const b = host.createElement("button"); b.id = "ivyHome"; b.type = "button"; b.textContent = "✓ Hoàn thành · Về màn hình chính";
+    b.addEventListener("click", exit); host.body.appendChild(b);
+  }
+  function clear() { mark("ivy-focus", false); mark("ivy-doing", false); drop("ivyHome"); drop("ivyAsk"); }
+  function exit() { clear(); if (top.IVY_HOME) top.IVY_HOME(); else top.location.href = ROOT + "#hom-nay"; }
+  function toast(t) { css(); drop("ivyToast"); const d = host.createElement("div"); d.id = "ivyToast"; d.setAttribute("role", "status"); d.textContent = t; host.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
+  /* Hỏi lại khi nộp mà còn câu trống. onSubmit: vẫn nộp · onBack: quay lại làm tiếp */
+  function askBlank(n, onSubmit, onBack) {
+    css(); drop("ivyAsk");
+    const d = host.createElement("div"); d.id = "ivyAsk"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "ivyAskT");
+    d.innerHTML = `<div class="bx"><h3 id="ivyAskT">Em còn ${n} câu chưa làm</h3><p>Em hoàn thành hết rồi hãy nộp nhé. Nếu nộp luôn, các câu trống sẽ tính là sai.</p><div class="rw"><button type="button" data-a="s">Vẫn nộp bài</button><button type="button" class="pri" data-a="b">Làm tiếp</button></div></div>`;
+    d.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b) return; d.remove(); b.dataset.a === "s" ? onSubmit() : onBack && onBack(); });
+    host.body.appendChild(d); d.querySelector(".pri").focus();
+  }
+  window.IVY_FOCUS = { enter, done, exit, clear, toast, askBlank, on: () => has("ivy-focus"), doing: () => has("ivy-doing") };
+})();

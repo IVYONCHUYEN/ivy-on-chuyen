@@ -205,6 +205,13 @@ td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:n
   .llist{max-height:320px}
 }
 
+/* ---------- CHẾ ĐỘ LÀM BÀI (focus.js): chỉ hiện nội dung bài tập ---------- */
+html.ivy-focus :is(.topbar,.side,.rail,.daily,.modal,footer,.lpanel,.lbar,.staffbar){display:none!important}
+html.ivy-focus .main{margin:0;padding:16px 16px 90px}
+html.ivy-focus .learn{display:block}
+html.ivy-focus :is(#v-nghe,#v-full-test)>:not(#lis-player):not(#ft-player){display:none!important}
+html.ivy-focus :is(#lis-player,#ft-player)>:first-child{display:none!important}
+
 /* ---------- MODAL ---------- */
 .modal{position:fixed;inset:0;background:rgba(17,24,39,.45);display:grid;place-items:center;z-index:100;padding:16px}
 .modal .box{background:#fff;border-radius:16px;padding:22px;width:min(520px,100%);display:grid;gap:12px}
@@ -575,6 +582,7 @@ footer{color:var(--muted);font-size:13px;margin-top:40px;padding-top:18px;border
 </div>
 
 <script src="config.js"></script>
+<script src="focus.js"></script>
 <script src="track.js"></script>
 <script src="auth.js"></script>
 <script src="data/listening/index.js"></script>
@@ -1045,7 +1053,18 @@ function renderHist(){
   rows.sort((a,b)=>b.t-a.t);
   document.getElementById("hist-body").innerHTML=rows.length?rows.map(r=>r.html).join(""):'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">Em chưa làm bài luyện tập nào. Vào mục <a href="#hoc">Vào học</a> → tab Luyện tập để bắt đầu.</td></tr>';
 }
+let focusHash=null;
+window.IVY_HOME=()=>{ // về màn hình chính sau khi làm xong: đóng bài đang mở, cập nhật lại kết quả
+  curLis=curFT=curL=null;["lis-box","ft-box","lbox"].forEach(id=>{document.getElementById(id).innerHTML=""});
+  renderAll();if(location.hash==="#hom-nay")show();else location.hash="hom-nay";
+};
 function show(){
+  // đang làm bài thì chưa cho chuyển trang (kể cả nút Back của trình duyệt)
+  if(IVY_FOCUS.doing()&&focusHash!==null){
+    if(location.hash!==focusHash){location.hash=focusHash;IVY_FOCUS.toast("Em làm xong và nộp bài rồi mới thoát ra được nhé.")}
+    return;
+  }
+  IVY_FOCUS.clear();focusHash=location.hash;
   const hh=location.hash.slice(1).split("/");
   const v=VIEWS.includes(hh[0])?hh[0]:"hom-nay";
   VIEWS.forEach(x=>{document.getElementById("v-"+x).hidden=(x!==v)});
