@@ -1,8 +1,24 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-12-21 08:58",
+ "updated": "2026-12-25 00:40",
  "items": [
+  {
+   "id": "261224-greek-mosaic",
+   "date": "2026-12-24",
+   "title": "Mosaic found where Aristotle taught Alexander the Great",
+   "url": "https://breakingnewsenglish.com/2612/261224-greek-mosaic.html",
+   "base": "https://breakingnewsenglish.com/2612/261224-greek-mosaic",
+   "levels": {
+    "2": "https://breakingnewsenglish.com/2612/261224-greek-mosaic-2.html",
+    "3": "https://breakingnewsenglish.com/2612/261224-greek-mosaic.html"
+   },
+   "kind": "easier",
+   "level": 3,
+   "topic": "Mosaics",
+   "excerpt": "Archaeologists in northern Greece have discovered a huge, beautiful mosaic at a school called the Royal Gymnasium of Mieza. The school is where historians think the ancient Greek philosopher Aristotle taught Alexander the Great.",
+   "words": 221
+  },
   {
    "id": "261221-star-of-bethlehem",
    "date": "2026-12-21",
