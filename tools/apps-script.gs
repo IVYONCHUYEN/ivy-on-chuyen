@@ -156,6 +156,8 @@ function profile_(u) {
  *  - Học viên (s): chỉ xem bài giáo viên đã mở cho lớp mình và làm bài.
  * TEACHER_SEES_PROGRESS = true nếu muốn giáo viên xem (chỉ xem) tiến độ, điểm, bài luận của học viên lớp mình. */
 const TEACHER_SEES_PROGRESS = true;
+/* Mật khẩu mặc định của tài khoản học sinh mới (từ 24/12/2026). Đặt lại mật khẩu vẫn tạo ngẫu nhiên nếu để trống. */
+const DEFAULT_STUDENT_PASS = '12345';
 function need_(u, roles) { if (!u || roles.indexOf(u.r) < 0) throw new Error('Phiên đăng nhập hết hạn hoặc không có quyền. Hãy đăng nhập lại.'); }
 function ownClass_(u, classId) {
   const c = classById_(classId); if (!c) throw new Error('Không tìm thấy lớp');
@@ -285,7 +287,7 @@ function addStudents_(u, b) {
   const sh = tab_('Học sinh', S_HEAD), out = [], rows = [];
   names.forEach(n => {
     let user; do { user = 'hs' + rnd_(5, '0123456789'); } while (used[user]); used[user] = 1;
-    const pass = rnd_(6), salt = rnd_(8), id = nid_('HS');
+    const pass = DEFAULT_STUDENT_PASS, salt = rnd_(8), id = nid_('HS');
     rows.push([id, n, c.id, user, hash_(pass, salt), salt, 'active', new Date(), '', enc_(pass, salt)]);
     out.push({ id: id, name: n, user: user, pass: pass });
   });
