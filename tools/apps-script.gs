@@ -158,6 +158,22 @@ function profile_(u) {
 const TEACHER_SEES_PROGRESS = true;
 /* Mật khẩu mặc định của tài khoản học sinh mới (từ 24/12/2026). Đặt lại mật khẩu vẫn tạo ngẫu nhiên nếu để trống. */
 const DEFAULT_STUDENT_PASS = '12345';
+/* Chạy tay trong trình soạn Apps Script (chọn hàm rồi bấm Chạy): đặt lại mật khẩu MỌI học sinh về DEFAULT_STUDENT_PASS.
+ * Mật khẩu cũ hết hiệu lực, các em đang đăng nhập phải đăng nhập lại. */
+function datLaiMatKhauMacDinhChoTatCaHocSinh() {
+  const sh = tab_('Học sinh', S_HEAD), n = sh.getLastRow() - 1; if (n < 1) return 0;
+  const ids = sh.getRange(2, 1, n, 1).getValues();
+  const hs = [], enc = [];
+  ids.forEach(r => {
+    if (!r[0]) { hs.push([null, null]); enc.push([null]); return; }
+    const salt = rnd_(8); hs.push([hash_(DEFAULT_STUDENT_PASS, salt), salt]); enc.push([enc_(DEFAULT_STUDENT_PASS, salt)]);
+  });
+  // giữ nguyên dòng trống
+  const H = sh.getRange(2, 5, n, 2).getValues(), E = sh.getRange(2, 10, n, 1).getValues();
+  hs.forEach((v, i) => { if (v[0] !== null) H[i] = v; }); enc.forEach((v, i) => { if (v[0] !== null) E[i] = v; });
+  sh.getRange(2, 5, n, 2).setValues(H); sh.getRange(2, 10, n, 1).setValues(E);
+  const c = ids.filter(r => r[0]).length; Logger.log('Đã đặt lại ' + c + ' học sinh về ' + DEFAULT_STUDENT_PASS); return c;
+}
 function need_(u, roles) { if (!u || roles.indexOf(u.r) < 0) throw new Error('Phiên đăng nhập hết hạn hoặc không có quyền. Hãy đăng nhập lại.'); }
 function ownClass_(u, classId) {
   const c = classById_(classId); if (!c) throw new Error('Không tìm thấy lớp');
