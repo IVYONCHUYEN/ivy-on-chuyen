@@ -425,6 +425,8 @@ function tts(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-GB";u.rat
 let _au=null;
 function say(t){try{const slug=t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(_au){_au.pause()}try{speechSynthesis.cancel()}catch(e){}_au=new Audio("audio/"+slug+".mp3");_au.play().catch(()=>tts(t))}catch(e){tts(t)}}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* chống thoát màn hình (focus.js): quá số lần cho phép thì dừng trò chơi và tính kết quả đến lúc đó */
+const guardGame=stop=>{IVY_FOCUS.enter();IVY_FOCUS.watch({},()=>{},()=>{stop();IVY_FOCUS.done();IVY_FOCUS.kicked(`Em đã thoát màn hình quá ${IVY_FOCUS.MAX_OUT} lần nên bài dừng lại và tính kết quả đến lúc này.`)})};
 const pad=n=>String(n).padStart(2,"0");
 const mmss=s=>pad(Math.floor(s/60))+":"+pad(Math.floor(s%60));
 
@@ -436,7 +438,7 @@ try{const s=localStorage.getItem("b2tab");if(s&&document.getElementById(s))show(
 
 /* ---------- Game picker ---------- */
 const gbtn=[...document.querySelectorAll(".gcard")];
-function pick(g){gbtn.forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===g));["fc","mt","fl"].forEach(k=>document.getElementById("g-"+k).hidden=k!==g);if(g==="mt"&&!mState.started)startMatch();if(g==="fl"&&fi<fOrder.length)IVY_FOCUS.enter();}
+function pick(g){gbtn.forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===g));["fc","mt","fl"].forEach(k=>document.getElementById("g-"+k).hidden=k!==g);if(g==="mt"&&!mState.started)startMatch();if(g==="fl"&&fi<fOrder.length)guardGame(stopFill);}
 gbtn.forEach(b=>b.addEventListener("click",()=>pick(b.dataset.g)));
 
 /* ---------- Game 1: flashcards ---------- */
@@ -470,8 +472,10 @@ initFc();
 
 /* ---------- Game 2: matching ---------- */
 const mState={started:false,round:0,rounds:[],sel:null,err:0,t0:0,timer:null,matched:0};
+function stopMatch(){clearInterval(mState.timer);const n=mState.round*5+mState.matched,bd=document.getElementById("mBoard");
+  bd.innerHTML=`<div class="done" style="grid-column:1/-1"><div class="big">⛔</div><h3>Đã nối ${n}/15 cặp</h3><p class="ex">Bài dừng vì em thoát màn hình quá ${IVY_FOCUS.MAX_OUT} lần.</p></div>`;bd.className=""}
 function startMatch(){
-  IVY_FOCUS.enter();
+  guardGame(stopMatch);
   clearInterval(mState.timer);
   Object.assign(mState,{started:true,round:0,rounds:[0,1,2].map(r=>shuffle(W.map((_,i)=>i)).slice(0)) ,sel:null,err:0,matched:0});
   const order=shuffle(W.map((_,i)=>i));mState.rounds=[order.slice(0,5),order.slice(5,10),order.slice(10,15)];
@@ -492,7 +496,7 @@ document.getElementById("mBoard").addEventListener("click",e=>{
   if(!mState.sel||mState.sel.dataset.s===b.dataset.s){if(mState.sel)mState.sel.classList.remove("sel");mState.sel=b;b.classList.add("sel");if(b.dataset.s==="L")say(W[b.dataset.i][0]);return}
   const a=mState.sel;a.classList.remove("sel");mState.sel=null;
   if(a.dataset.i===b.dataset.i){a.classList.add("ok");b.classList.add("ok");a.disabled=b.disabled=true;mState.matched++;
-    if(mState.matched===5){if(mState.round<2){mState.round++;setTimeout(renderRound,500)}else{clearInterval(mState.timer);const t=(Date.now()-mState.t0)/1000;document.getElementById("gs-mt").textContent=mmss(t);
+    if(mState.matched===5){if(mState.round<2){mState.round++;const rs=mState.rounds;setTimeout(()=>{if(mState.rounds===rs&&document.getElementById("mL"))renderRound()},500)}else{clearInterval(mState.timer);const t=(Date.now()-mState.t0)/1000;document.getElementById("gs-mt").textContent=mmss(t);
       document.getElementById("mBoard").innerHTML=`<div class="done" style="grid-column:1/-1"><div class="big">🏁</div><h3>Hoàn thành 15 cặp trong ${mmss(t)}</h3><p class="ex">Sai ${mState.err} lần. ${mState.err===0?"Xuất sắc!":mState.err<=3?"Tốt lắm, thử lại để nhanh hơn.":"Ôn lại các thẻ chưa chắc ở game 1."}</p></div>`;
       document.getElementById("mBoard").className="";IVY_FOCUS.done();}}}
   else{mState.err++;document.getElementById("mErr").textContent="Sai: "+mState.err;[a,b].forEach(x=>{x.classList.add("wr");setTimeout(()=>x.classList.remove("wr"),400)})}
@@ -503,6 +507,7 @@ document.getElementById("mRestart").addEventListener("click",()=>{const bd=docum
 let fOrder=[],fi=0,fScore=0,fTried=false,fUsed=new Set();
 const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/\s+/g," ").trim();
 function initFill(){fOrder=shuffle(W.map((_,i)=>i));fi=0;fScore=0;fUsed=new Set();renderFill()}
+function stopFill(){fi=fOrder.length;renderFill()}
 function renderBank(){const bk=document.getElementById("fBank");bk.innerHTML="";W.map((w,i)=>[w[0],i]).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([w,i])=>{const b=document.createElement("button");b.type="button";b.textContent=w;if(fUsed.has(i))b.className="used";b.addEventListener("click",()=>{const inp=document.getElementById("fIn");inp.value=w;inp.focus()});bk.appendChild(b)})}
 function renderFill(){
   document.getElementById("fScore").textContent="Đúng: "+fScore;
@@ -526,7 +531,7 @@ document.getElementById("fForm").addEventListener("submit",e=>{
 });
 document.getElementById("fHint").addEventListener("click",()=>{const i=fOrder[fi];fTried=true;const w=W[i][0];document.getElementById("fFb").textContent=`Gợi ý: ${W[i][1]} · ${W[i][2]} · bắt đầu bằng “${w.slice(0,2)}…”, ${w.length} ký tự`;document.getElementById("fFb").className="fb"});
 document.getElementById("fNext").addEventListener("click",()=>{fi++;renderFill();document.getElementById("fIn").focus()});
-document.getElementById("fRestart").addEventListener("click",()=>{initFill();IVY_FOCUS.enter()});
+document.getElementById("fRestart").addEventListener("click",()=>{initFill();guardGame(stopFill)});
 initFill();
 
 /* ---------- Practice: tug of war ---------- */
@@ -561,7 +566,7 @@ function mkKeys(id,team,keys){const box=document.getElementById(id);box.innerHTM
 mkKeys("kR","r","1234");mkKeys("kB","b","7890");
 function setKeys(team,on){document.querySelectorAll(`.tk[data-t="${team}"]`).forEach(b=>b.disabled=!on)}
 function startGame(){
-  IVY_FOCUS.enter();
+  guardGame(()=>{G.open=false;clearInterval(G.tick);finish()});
   G={i:0,pos:0,score:{r:0,b:0},locked:{r:false,b:false},left:0,dur:0,tick:null,paused:false,open:false,log:[],t0:Date.now()};
   document.getElementById("tEnd").hidden=true;document.getElementById("tGame").hidden=false;
   document.getElementById("tStart").textContent="↻ Chơi lại từ đầu";

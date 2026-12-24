@@ -2,7 +2,8 @@
    Dùng chung cho index.html (vỏ trang học) và các trang bài (lesson.html, buoi-2, de-on-1 – mở trong khung hoặc mở riêng).
    Lớp trên <html>: "ivy-focus" = đang ở chế độ làm bài; "ivy-doing" = đang làm, chưa nộp (chưa cho thoát).
    Trang bài gọi: enter() khi bắt đầu · done() khi nộp xong (hiện nút về màn hình chính) · exit() để về màn hình chính ·
-   watch() để đếm số lần thoát màn hình trong bài tính giờ. */
+   watch() để đếm số lần thoát màn hình và tự nộp.
+   Trang bài mới (không dùng lesson.html): nạp file này, gọi enter() + watch() khi bắt đầu, done() khi xong; tự nộp thì gọi thêm kicked(). */
 (function () {
   const ROOT = document.currentScript.src.replace(/focus\.js.*$/, "");
   const top = (() => { try { if (window.top !== window && window.top.document && window.top.IVY_FOCUS) return window.top; } catch (e) {} return window; })();
@@ -51,6 +52,8 @@
     d.querySelector(".pri").addEventListener("click", () => d.remove()); host.body.appendChild(d); d.querySelector(".pri").focus();
   }
 
+  const kicked = (msg, btn) => notice("Bài đã tự động nộp", msg || `Em đã thoát màn hình làm bài quá ${MAX_OUT} lần nên bài được nộp với những câu em đã làm.`, btn || "Xem kết quả");
+
   /* ---- Đếm số lần thoát màn hình: quá MAX_OUT lần thì tự nộp ----
      Tính là thoát: chuyển tab, thu nhỏ, sang ứng dụng khác, khoá màn hình (trang bị ẩn);
      hoặc trang vẫn hiện nhưng em bấm sang cửa sổ khác từ BLUR_MS trở lên; hoặc đóng trang rồi mở lại sau CLOSE_MS.
@@ -82,5 +85,5 @@
   window.addEventListener("pagehide", () => { if (!W) return; if (!W.away) { W.cur.left = Date.now(); W.save(); } unwatch(); });
   window.addEventListener("pageshow", e => { if (e.persisted && has("ivy-doing")) top.location.reload(); });
 
-  window.IVY_FOCUS = { watch, isOut, notice, MAX_OUT, enter, done, exit, clear, toast, askBlank, on: () => has("ivy-focus"), doing: () => has("ivy-doing") };
+  window.IVY_FOCUS = { watch, isOut, notice, kicked, MAX_OUT, enter, done, exit, clear, toast, askBlank, on: () => has("ivy-focus"), doing: () => has("ivy-doing") };
 })();

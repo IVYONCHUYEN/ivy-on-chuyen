@@ -244,7 +244,7 @@ function aggregate(events){
       let rec=null;try{rec=e.text?JSON.parse(e.text):null}catch(_){}
       (s.tries[e.code]=s.tries[e.code]||[]).push({t:e.t,score:+e.score,total:+e.total,det:e.detail||{},rec});
       if(e.detail) Object.keys(e.detail).forEach(k=>{const d=e.detail[k];if(!Array.isArray(d))return;const a=s.skills[k]||(s.skills[k]=[0,0]);a[0]+=+d[0]||0;a[1]+=+d[1]||0})}
-    if(e.type==="essay") s.essays.push({t:e.t,code:e.code,words:e.score,text:e.text});
+    if(e.type==="essay") s.essays.push({t:e.t,code:e.code,words:e.score,text:e.text,det:e.detail||null});
   });
   return Object.values(st).map(s=>{
     const doneCodes=Object.keys(s.done).filter(c=>s.done[c]);
@@ -376,7 +376,7 @@ function viewEssays(S){
   list.sort((a,b)=>new Date(b.e.t)-new Date(a.e.t));
   window._ess=list;
   const intro=list.length&&!DEMO&&isAdmin()?`<p class="muted" style="margin:0 0 10px">Bấm <b>🏆 Vinh danh</b> để chọn bài xuất sắc: chấm 4 tiêu chí, trích câu hay làm bằng chứng và nhận xét. Bài được vinh danh hiện ở cột phải trang học của học sinh.</p>`:"";
-  return list.length?intro+list.map(({s,e},i)=>{const h=honorOf(s.sid,e);return `<details class="essay"><summary>${DEMO||!isAdmin()?"":`<button type="button" class="hbtn${h?" on":""}" data-act="honor" data-k="${i}">${h?"🏆 Đã vinh danh · Sửa":"🏆 Vinh danh"}</button>`}<span class="tag">${esc(e.code)}</span> ${esc(s.name)} · <span class="muted">${esc(s.cls||"")} · ${fmtDT(e.t)} · ${e.words||0} từ</span></summary><p>${esc(e.text)}</p></details>`}).join(""):'<div class="card empty">Chưa có bài luận nào được nộp.</div>';
+  return list.length?intro+list.map(({s,e},i)=>{const h=honorOf(s.sid,e);return `<details class="essay"><summary>${DEMO||!isAdmin()?"":`<button type="button" class="hbtn${h?" on":""}" data-act="honor" data-k="${i}">${h?"🏆 Đã vinh danh · Sửa":"🏆 Vinh danh"}</button>`}<span class="tag">${esc(e.code)}</span> ${esc(s.name)} · <span class="muted">${esc(s.cls||"")} · ${fmtDT(e.t)} · ${e.words||0} từ${e.det&&e.det.kick?' <span class="st o" style="font-size:11px;padding:1px 6px">thoát màn hình, tự nộp</span>':e.det&&e.det.out?` · thoát màn hình ${+e.det.out} lần`:""}</span></summary><p>${esc(e.text)}</p></details>`}).join(""):'<div class="card empty">Chưa có bài luận nào được nộp.</div>';
 }
 function honorOf(sid,e){return (ACC.honors||[]).find(h=>h.sid===sid&&h.code===e.code&&h.t===e.t)||null}
 const CRIT=[["nd","Nội dung"],["bc","Bố cục & liên kết"],["tv","Từ vựng"],["ng","Ngữ pháp"]];
@@ -429,7 +429,7 @@ function openStudent(sid){
     return `<details class="lsum"><summary class="lrow"><span class="tag">${c}</span><span>${esc(TITLE[c]||lisT(c)||(c==="MT1"?"Đề ôn số 1":""))}</span><span class="st ${k}" style="text-align:center">${pct(v)}</span><span class="muted">${s.att[c]} lượt ▾</span></summary>
     <table class="att"><thead><tr><th>Lần</th><th>Thời điểm</th><th>Làm trong</th><th>Kết quả</th><th></th></tr></thead><tbody>${T.map((x,i)=>{const p=x.total?x.score/x.total:0;const kk=p<.5?"o":p<.8?"y":"g";const r=x.rec;
       return `<tr><td><b>${r&&r.lan?r.lan:i+1}</b>${r?"/3":""}</td><td>${fmtDT(x.t)}</td><td>${r&&r.dur!=null?fmtMS(r.dur)+(r.lim?` <small class="muted">/ ${Math.round(r.lim/60)}:00</small>`:""):(x.det&&x.det.dur!=null?fmtMS(x.det.dur):"–")}${r&&r.auto?' <span class="st o" style="font-size:11px;padding:1px 6px">hết giờ</span>':r&&r.kick?' <span class="st o" style="font-size:11px;padding:1px 6px">thoát màn hình</span>':""}</td><td><span class="st ${kk}">${fmtSc(x.score)}/${fmtSc(x.total)}</span> <small class="muted">${pct(p)}</small></td><td>${r&&r.a?`<button class="btn ghost sm" type="button" data-view="${esc(s.sid)}|${c}|${i}">Xem bài làm</button>`:'<small class="muted">không có chi tiết</small>'}</td></tr>`}).join("")}</tbody></table></details>`}).join(""):'<div class="empty">Chưa làm bài luyện tập nào.</div>'}</div>
-  ${s.essays.length?`<h3>Bài luận</h3>${s.essays.slice().reverse().map(e=>`<details class="essay"><summary><span class="tag">${esc(e.code)}</span> ${fmtDT(e.t)} · ${e.words||0} từ</summary><p>${esc(e.text)}</p></details>`).join("")}`:""}`;
+  ${s.essays.length?`<h3>Bài luận</h3>${s.essays.slice().reverse().map(e=>`<details class="essay"><summary><span class="tag">${esc(e.code)}</span> ${fmtDT(e.t)} · ${e.words||0} từ${e.det&&e.det.kick?' <span class="st o" style="font-size:11px;padding:1px 6px">thoát màn hình, tự nộp</span>':e.det&&e.det.out?` · thoát màn hình ${+e.det.out} lần`:""}</summary><p>${esc(e.text)}</p></details>`).join("")}`:""}`;
   document.getElementById("drawer").hidden=false;
   document.getElementById("dclose").focus();
 }

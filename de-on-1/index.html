@@ -350,7 +350,7 @@ function submit(auto, kick){
   if (REVEAL) ATT.locked = true; saveAtt();
   report(ATT.hist.length - 1, 0);
   current(); IVY_FOCUS.done();
-  if (kick) IVY_FOCUS.notice("Bài đã tự động nộp", `Em đã thoát màn hình làm bài quá ${IVY_FOCUS.MAX_OUT} lần nên bài được nộp với những câu em đã làm.`, "Xem kết quả");
+  if (kick) IVY_FOCUS.kicked();
   window.scrollTo({ top: 0 });
 }
 // nộp bằng tay: còn câu trống thì hỏi lại (câu sửa lỗi cần đủ cả hai ô)
