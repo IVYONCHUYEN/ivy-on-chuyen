@@ -1,8 +1,26 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-12-25 00:40",
+ "updated": "2026-12-28 00:20",
  "items": [
+  {
+   "id": "261228-harry-potter-series",
+   "date": "2026-12-28",
+   "title": "Critics review first episodes of new Harry Potter series",
+   "url": "https://breakingnewsenglish.com/2612/261228-harry-potter-series.html",
+   "base": "https://breakingnewsenglish.com/2612/261228-harry-potter-series",
+   "levels": {
+    "4": "https://breakingnewsenglish.com/2612/261228-harry-potter-series-4.html",
+    "5": "https://breakingnewsenglish.com/2612/261228-harry-potter-series-5.html",
+    "6": "https://breakingnewsenglish.com/2612/261228-harry-potter-series.html"
+   },
+   "listen": "https://breakingnewsenglish.com/2612/261228-harry-potter-series-4l.html",
+   "kind": "harder",
+   "level": 4,
+   "topic": "Harry Potter",
+   "excerpt": "The new Harry Potter series has received many positive reviews. The first two episodes of Harry Potter and the Philosopher's Stone were released on Christmas Day.",
+   "words": 154
+  },
   {
    "id": "261224-greek-mosaic",
    "date": "2026-12-24",
