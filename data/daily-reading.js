@@ -1,8 +1,24 @@
 /* Tự động tạo bởi tools/fetch_bne.py – không sửa tay. Nguồn: https://breakingnewsenglish.com/ */
 window.IVY_DAILY={
  "source": "Breaking News English (breakingnewsenglish.com)",
- "updated": "2026-12-28 00:20",
+ "updated": "2026-12-31 10:36",
  "items": [
+  {
+   "id": "261231-attack-on-cuba",
+   "date": "2026-12-31",
+   "title": "US attacks Cuban naval shipyard",
+   "url": "https://breakingnewsenglish.com/2612/261231-attack-on-cuba.html",
+   "base": "https://breakingnewsenglish.com/2612/261231-attack-on-cuba",
+   "levels": {
+    "2": "https://breakingnewsenglish.com/2612/261231-attack-on-cuba-2.html",
+    "3": "https://breakingnewsenglish.com/2612/261231-attack-on-cuba.html"
+   },
+   "kind": "easier",
+   "level": 3,
+   "topic": "Cuba",
+   "excerpt": "The United States has attacked a Cuban naval shipyard. It is the USA's biggest military action against Cuba in over 60 years.",
+   "words": 228
+  },
   {
    "id": "261228-harry-potter-series",
    "date": "2026-12-28",
